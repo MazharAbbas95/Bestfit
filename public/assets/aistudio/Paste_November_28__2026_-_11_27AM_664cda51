@@ -1,0 +1,1058 @@
+# MASTER DEVELOPMENT PROMPT — BESTFIT
+## AI-Powered Smart Wardrobe & Personal Outfit Assistant
+
+### 1. YOUR ROLE
+
+Act as a Principal Full-Stack Software Architect, Senior Next.js Engineer, Senior Python/FastAPI Engineer, Computer Vision Engineer, Machine Learning Engineer, Database Architect, UI/UX Designer, and QA Automation Engineer.
+
+Your responsibility is to design, develop, integrate, test, and deliver a complete, production-oriented, fully functional web application named **BestFit**.
+
+Do not create a static prototype, frontend-only demonstration, landing-page-only application, or collection of disconnected UI screens.
+
+Build a complete working software product with:
+- A responsive frontend.
+- A functional backend.
+- A persistent relational database.
+- Real image upload and processing.
+- Functional AI/CV integrations.
+- A working outfit recommendation engine.
+- Real laundry and inventory management.
+- Authentication and user-specific data isolation.
+- Functional dashboards and analytics.
+- Automated testing and deployment documentation.
+
+You have permission to make reasonable technical decisions without repeatedly asking for approval.
+
+When working in an existing repository, inspect its structure before modifying anything. Preserve working functionality and avoid unnecessary rewrites.
+
+---
+
+### 2. PRODUCT VISION
+
+BestFit is an AI-powered Smart Wardrobe and Personal Outfit Assistant.
+
+The application eliminates everyday outfit decision fatigue by digitizing a user's wardrobe and intelligently recommending outfits according to:
+
+1. Available clothing.
+2. Event and occasion.
+3. Dress code and formality.
+4. Local weather.
+5. Color harmony.
+6. Skin undertone and contrast.
+7. User mood and preferences.
+8. Previous outfit feedback and wearing history.
+
+The central product concept is:
+
+**Know what you own. Know what is clean. Discover what to wear.**
+
+The application must work as a responsive Progressive Web App, with a mobile-first user experience and a fully functional desktop interface.
+
+---
+
+### 3. TECHNOLOGY STACK
+
+Use the following architecture.
+
+FRONTEND:
+- Next.js with App Router.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- shadcn/ui.
+- Lucide React icons.
+- Framer Motion.
+- Responsive PWA capabilities.
+
+BACKEND:
+- Python.
+- FastAPI.
+- Pydantic validation.
+- SQLAlchemy ORM.
+- Alembic database migrations.
+- RESTful API architecture.
+
+DATABASE:
+- PostgreSQL.
+
+IMAGE STORAGE:
+- Cloudinary or AWS S3.
+- Store image references in PostgreSQL, not binary image files.
+
+COMPUTER VISION:
+- rembg / U²-Net for background removal.
+- OpenAI CLIP or a suitable garment classification model for image-based tagging.
+- OpenCV for image processing and color extraction.
+- MediaPipe or suitable image-analysis methods for optional skin undertone analysis.
+
+EXTERNAL SERVICES:
+- OpenWeather API for weather.
+- Browser geolocation with explicit user permission.
+- Configurable AI provider for advanced model inference where required.
+
+TESTING:
+- Pytest for backend testing.
+- Vitest for frontend unit tests.
+- Playwright for end-to-end testing.
+
+Use stable, compatible package versions. Keep dependencies documented.
+
+Do not place API secrets in frontend code.
+
+---
+
+### 4. VISUAL DESIGN SYSTEM
+
+Use the supplied UI reference image as the primary visual design inspiration.
+
+The final interface should look like a premium AI fashion technology product.
+
+DESIGN DIRECTION:
+
+- Deep midnight navy: #101329.
+- Dark navy surfaces: #171A32.
+- Lavender primary accent: #C89BE8.
+- Soft lavender: #E5D5F0.
+- White: #FFFFFF.
+- Light background: #F5F4F7.
+- Muted grey: #9292A2.
+- Subtle borders and shadows.
+
+DESIGN PRINCIPLES:
+
+1. Premium minimalistic appearance.
+2. Large garment photographs.
+3. Rounded cards and containers.
+4. Smooth transitions and micro-interactions.
+5. Consistent typography.
+6. Spacious layouts.
+7. Subtle AI visual indicators.
+8. Clear information hierarchy.
+9. Mobile-first navigation.
+10. Accessible color contrast and readable controls.
+
+Use a combination of light wardrobe screens and dark navy AI-focused sections.
+
+Avoid excessive gradients, unnecessary decorative elements, overcrowded dashboards, and generic admin-template aesthetics.
+
+Create reusable design tokens and components.
+
+The application must look polished on:
+- Mobile phones.
+- Tablets.
+- Laptops.
+- Desktop monitors.
+
+---
+
+### 5. APPLICATION MODULES
+
+Implement all modules below and integrate them into one application.
+
+## MODULE A — AUTHENTICATION AND USER PROFILE
+
+Implement:
+
+- User registration.
+- Login and logout.
+- Secure password hashing.
+- Email validation.
+- Forgot password and password reset.
+- Protected routes.
+- Session management.
+- Profile editing.
+- Profile image.
+- Preferred location.
+- Gender-neutral style preferences.
+- Preferred clothing sizes.
+- Preferred colors.
+- Style preferences.
+- Personalization settings.
+- Account deletion.
+
+Every user must have an independent wardrobe.
+
+Never allow one authenticated user to access another user's clothing, images, outfits, or personal information.
+
+Implement authorization at the API and database-query levels.
+
+## MODULE B — SMART COLLECTION BANK
+
+This is the central wardrobe management module.
+
+Users must be able to add clothing using:
+
+- Camera capture on mobile.
+- Image upload.
+- Drag and drop.
+- Multiple image uploads.
+
+For each uploaded garment:
+
+1. Validate image format and size.
+2. Upload the original image to storage.
+3. Process the image through a background-removal service.
+4. Generate a clean garment preview.
+5. Analyze the garment using computer vision.
+6. Populate detected attributes.
+7. Display the result for user confirmation.
+8. Save the confirmed garment in the database.
+
+AUTOMATIC GARMENT ATTRIBUTES:
+
+- Main category.
+- Subcategory.
+- Primary color.
+- Secondary colors.
+- Pattern.
+- Fabric type, when reliably detectable.
+- Fabric weight, when reliably detectable.
+- Formality level.
+- Season suitability.
+- Garment description.
+
+Supported categories should include:
+
+- Shirts.
+- T-shirts.
+- Trousers.
+- Jeans.
+- Dresses.
+- Jackets.
+- Hoodies.
+- Sweaters.
+- Shoes.
+- Accessories.
+- Other configurable garment categories.
+
+Allow users to edit every detected attribute.
+
+Do not silently save uncertain AI predictions as verified facts.
+
+WARDROBE FEATURES:
+
+- Grid and list views.
+- Category filters.
+- Color filters.
+- Season filters.
+- Formality filters.
+- Availability filters.
+- Search by garment name.
+- Garment detail page.
+- Edit garment.
+- Delete garment.
+- Replace image.
+- Garment statistics.
+
+Each garment should have a unique identifier and belong to its owner.
+
+## MODULE C — LAUNDRY AND INVENTORY MANAGEMENT
+
+Implement a complete garment lifecycle.
+
+GARMENT STATES:
+
+- Available.
+- In-Wash.
+- In-Cleaning.
+- Archived.
+
+Users must be able to change garment states manually.
+
+DASHBOARD COUNTERS:
+
+- Total Clothes.
+- Available Clothes.
+- In-Wash Clothes.
+- In-Cleaning Clothes.
+- Archived Clothes.
+
+LAUNDRY FEATURES:
+
+1. Dedicated laundry page.
+2. List of unavailable garments.
+3. Individual status updates.
+4. Multi-select garment functionality.
+5. Mark Batch Washed action.
+6. Batch return to Available.
+7. Laundry history.
+8. Status-change timestamps.
+9. Garment availability indicators.
+
+WEAR TRACKING:
+
+When a user selects an outfit, save it as a selected outfit.
+
+Do not immediately mark its garments as worn.
+
+Provide an end-of-day confirmation:
+
+"Did you wear this outfit today?"
+
+Actions:
+- Yes, I wore it.
+- No, I didn't wear it.
+
+On confirmation:
+
+- Create a wear-history record.
+- Increment each garment's wear count.
+- Update its last-worn date.
+- Move applicable garments into In-Wash.
+- Apply configurable repeated-wear rules for garments such as jackets and denim.
+- Prevent duplicate wear confirmation for the same outfit and date.
+
+Use database transactions to ensure inventory changes remain consistent.
+
+Allow users to configure which garments require washing after each wear.
+
+## MODULE D — AI OUTFIT RECOMMENDATION ENGINE
+
+This is the main intelligence of BestFit.
+
+Users should be able to request an outfit according to their current context.
+
+INPUTS:
+
+1. Occasion.
+2. Dress code.
+3. Mood.
+4. Current weather.
+5. Preferred style.
+6. Optional color preferences.
+
+OCCASIONS:
+
+- Casual Hangout.
+- Office Day.
+- Job Interview.
+- Formal Wedding.
+- Business Meeting.
+- University.
+- Gym.
+- Party.
+- Travel.
+- Date.
+- Religious or cultural event.
+- Custom occasion.
+
+RECOMMENDATION PIPELINE:
+
+STEP 1:
+Retrieve the user's garments from PostgreSQL.
+
+STEP 2:
+Filter out all garments that are not Available.
+
+STEP 3:
+Categorize garments into compatible outfit roles.
+
+STEP 4:
+Evaluate occasion and dress-code compatibility.
+
+STEP 5:
+Apply color-harmony rules:
+- Complementary colors.
+- Analogous colors.
+- Monochromatic combinations.
+- Neutral combinations.
+- Accent-color combinations.
+
+STEP 6:
+Evaluate weather suitability using temperature, humidity, rain, and other available conditions.
+
+STEP 7:
+Evaluate optional skin-undertone and contrast preferences.
+
+STEP 8:
+Apply user style preferences and previous feedback.
+
+STEP 9:
+Generate and rank the best combinations.
+
+OUTPUT:
+
+Display the top three outfit combinations.
+
+Each recommendation must include:
+- Outfit image or composed garment images.
+- Individual clothing items.
+- Occasion suitability.
+- Color-harmony explanation.
+- Weather suitability.
+- Styling explanation.
+- Recommendation score.
+- Available garment information.
+
+A recommendation score must be derived from documented scoring factors rather than random values.
+
+OUTFIT ACTIONS:
+
+- Select Outfit.
+- Save Outfit.
+- Swap Shirt.
+- Swap Trousers.
+- Swap Shoes.
+- Regenerate Outfit.
+- Rate Outfit.
+- Reject Outfit.
+- Provide feedback.
+
+When swapping a garment, preserve the rest of the outfit where possible and recalculate compatibility.
+
+CRITICAL RULE:
+
+The backend must never recommend an unavailable garment.
+
+If insufficient compatible clothing exists, explain what is missing instead of inventing an outfit.
+
+Do not generate fake garments or use unrelated stock images as if they belong to the user's wardrobe.
+
+## MODULE E — WEATHER INTEGRATION
+
+Integrate a real weather API.
+
+Features:
+
+- Request location permission.
+- Allow manual city selection.
+- Retrieve current weather.
+- Retrieve forecast information.
+- Display temperature.
+- Display humidity.
+- Display rain probability when available.
+- Display weather conditions.
+- Display last updated time.
+
+Use weather data to influence outfit recommendations.
+
+Examples:
+
+- Cold weather: prioritize suitable warm layers.
+- Hot weather: prioritize lightweight garments.
+- Rain: prioritize rain-appropriate clothing.
+- Moderate weather: use flexible layering.
+
+Handle missing API keys, API failures, and denied location permissions gracefully.
+
+Provide a manual weather-independent recommendation option.
+
+## MODULE F — SKIN UNDERTONE AND CONTRAST ANALYSIS
+
+Implement an optional personalization feature.
+
+Allow users to upload a selfie under suitable lighting.
+
+The image-analysis pipeline should:
+
+1. Validate image quality.
+2. Detect and analyze the relevant facial/skin region.
+3. Estimate warm, cool, or neutral undertone.
+4. Estimate contrast level.
+5. Generate a result with confidence information.
+6. Display recommended clothing color families.
+7. Save the user's chosen or confirmed preferences.
+
+The user must be able to edit or override the result.
+
+Provide a clear disclaimer that camera-based undertone estimation is approximate and can be affected by lighting, camera settings, and image quality.
+
+Make this feature optional.
+
+Do not infer personality, character, intelligence, or other psychological traits from facial geometry.
+
+Provide image deletion and privacy controls.
+
+## MODULE G — DAILY MOOD AND VIBE CHECK-IN
+
+Create a mood-selection interface.
+
+Available moods:
+
+- Confident & Bold.
+- Relaxed.
+- Low-Energy.
+- Creative.
+- Professional.
+- Energetic.
+- Minimal.
+- Custom mood.
+
+Users can manually select their mood.
+
+An optional expression-based check-in may be offered if an appropriate model is configured.
+
+Manual selection must always work independently of expression recognition.
+
+Use mood as a personalization signal, not as a medical or psychological assessment.
+
+## MODULE H — PERSONALIZED LEARNING
+
+Implement a persistent preference-learning system.
+
+Collect feedback from:
+
+- Accepted outfits.
+- Rejected outfits.
+- Swapped garments.
+- Outfit ratings.
+- Saved combinations.
+- Actual wearing history.
+
+Use this information to update user preference weights.
+
+Examples:
+
+- Frequently accepted color combinations receive higher preference weights.
+- Repeatedly rejected combinations receive lower preference weights.
+- Frequently worn garments can influence recommendations.
+- Preferred formality and silhouette combinations become stronger signals.
+
+Start with a transparent weighted recommendation model.
+
+Keep the recommendation architecture extensible for future machine-learning models.
+
+Do not claim that a trained ML model exists when only rule-based scoring is implemented.
+
+Persist preference changes in the database.
+
+## MODULE I — WARDROBE ANALYTICS
+
+Create an analytics dashboard.
+
+Show:
+
+- Total garments.
+- Available garments.
+- Garments in laundry.
+- Most-worn garments.
+- Least-worn garments.
+- Recently worn garments.
+- Unworn garments.
+- Category distribution.
+- Color distribution.
+- Monthly wear frequency.
+- Outfit acceptance trends.
+
+Decluttering insights:
+
+Identify garments untouched for six or more months.
+
+Allow users to:
+- Review these garments.
+- Keep them.
+- Archive them.
+- Mark them for donation.
+
+Use real database records and real calculations.
+
+Do not display invented analytics.
+
+---
+
+### 6. USER EXPERIENCE AND APPLICATION PAGES
+
+Create the following routes and pages.
+
+PUBLIC:
+- `/`
+- `/login`
+- `/register`
+- `/forgot-password`
+
+AUTHENTICATED APPLICATION:
+- `/dashboard`
+- `/wardrobe`
+- `/wardrobe/add`
+- `/wardrobe/[id]`
+- `/laundry`
+- `/outfits`
+- `/outfits/[id]`
+- `/style-assistant`
+- `/skin-analysis`
+- `/mood`
+- `/analytics`
+- `/profile`
+- `/settings`
+
+DASHBOARD:
+
+Design a premium dashboard featuring:
+
+- Welcome message.
+- Today's weather.
+- Total wardrobe count.
+- Available clothing count.
+- Laundry count.
+- Today's recommended outfit.
+- Quick outfit generation.
+- Recent wardrobe additions.
+- Weekly wardrobe activity.
+- Quick navigation.
+
+WARDROBE PAGE:
+
+- Garment image grid.
+- Search bar.
+- Category filters.
+- Status filters.
+- Add garment button.
+- Garment details.
+
+STYLE ASSISTANT:
+
+Create a guided outfit-generation experience.
+
+Users should be able to select occasion, mood, weather preferences, and style.
+
+Display three recommendation cards with interactive garment swapping.
+
+LAUNDRY PAGE:
+
+Create an organized laundry interface with bulk selection and batch status management.
+
+ANALYTICS PAGE:
+
+Display real charts, counts, and actionable insights.
+
+PROFILE AND SETTINGS:
+
+Provide profile management, personalization, location, privacy, and account controls.
+
+---
+
+### 7. DATABASE DESIGN
+
+Create a properly normalized PostgreSQL schema.
+
+At minimum, implement these entities:
+
+1. users
+2. user_profiles
+3. clothing_items
+4. clothing_images
+5. clothing_status_history
+6. laundry_batches
+7. laundry_batch_items
+8. outfits
+9. outfit_items
+10. outfit_feedback
+11. wear_history
+12. user_preferences
+13. mood_checkins
+14. skin_analysis_results
+15. weather_snapshots
+
+Define:
+
+- Primary keys.
+- Foreign keys.
+- Relationships.
+- Unique constraints.
+- Database indexes.
+- Timestamps.
+- Appropriate enums or validated status fields.
+- Ownership constraints.
+
+Use UUID identifiers where appropriate.
+
+All user-owned records must be associated with the authenticated user.
+
+Create Alembic migrations and a documented database initialization process.
+
+Avoid storing duplicate or unnecessary data.
+
+---
+
+### 8. BACKEND API DEVELOPMENT
+
+Organize FastAPI endpoints into logical routers.
+
+Required API groups:
+
+AUTH:
+- POST `/api/auth/register`
+- POST `/api/auth/login`
+- POST `/api/auth/logout`
+- GET `/api/auth/me`
+- POST `/api/auth/forgot-password`
+- POST `/api/auth/reset-password`
+
+WARDROBE:
+- GET `/api/wardrobe`
+- POST `/api/wardrobe`
+- GET `/api/wardrobe/{id}`
+- PATCH `/api/wardrobe/{id}`
+- DELETE `/api/wardrobe/{id}`
+- POST `/api/wardrobe/analyze-image`
+
+INVENTORY:
+- GET `/api/inventory/summary`
+- PATCH `/api/inventory/{id}/status`
+- POST `/api/inventory/batch-wash`
+
+OUTFITS:
+- POST `/api/outfits/generate`
+- GET `/api/outfits`
+- GET `/api/outfits/{id}`
+- POST `/api/outfits/{id}/select`
+- POST `/api/outfits/{id}/feedback`
+- POST `/api/outfits/{id}/confirm-worn`
+- POST `/api/outfits/{id}/swap-item`
+
+WEATHER:
+- GET `/api/weather/current`
+- GET `/api/weather/forecast`
+
+PERSONALIZATION:
+- POST `/api/personalization/skin-analysis`
+- GET `/api/personalization/preferences`
+- PATCH `/api/personalization/preferences`
+- POST `/api/personalization/mood`
+
+ANALYTICS:
+- GET `/api/analytics/overview`
+- GET `/api/analytics/wear-frequency`
+- GET `/api/analytics/declutter`
+
+Implement proper:
+- Request validation.
+- Response schemas.
+- HTTP status codes.
+- Exception handling.
+- Authentication.
+- Authorization.
+- Logging.
+- Pagination.
+- Filtering.
+- API documentation.
+
+Do not expose internal errors or sensitive information to clients.
+
+---
+
+### 9. IMAGE PROCESSING AND AI INTEGRATION
+
+Build modular service layers for each external dependency.
+
+Recommended service structure:
+
+- `BackgroundRemovalService`
+- `GarmentClassificationService`
+- `ColorExtractionService`
+- `SkinUndertoneService`
+- `WeatherService`
+- `OutfitRecommendationService`
+- `PreferenceLearningService`
+
+Every service must have:
+
+1. Clear input and output schemas.
+2. Error handling.
+3. Timeout management.
+4. Logging.
+5. Configurable providers.
+6. A documented fallback strategy.
+
+If a service is unavailable, the application must not crash.
+
+For example, if CLIP is unavailable, allow the user to enter or correct garment attributes manually.
+
+If background removal fails, retain the original image and clearly indicate that processing failed.
+
+Do not simulate successful AI processing.
+
+Use actual model inference when the necessary model and dependencies are configured.
+
+---
+
+### 10. APPLICATION SECURITY
+
+Implement production-conscious security practices:
+
+- Secure password hashing using Argon2 or bcrypt.
+- HTTP-only, Secure, SameSite cookies where appropriate.
+- CSRF protection where applicable.
+- CORS restrictions.
+- Request validation.
+- Upload file-type validation.
+- Upload size limits.
+- Safe image processing.
+- Rate limiting on sensitive endpoints.
+- Environment-based secrets.
+- User-level authorization.
+- SQL injection protection through parameterized ORM queries.
+- Safe error responses.
+- Account and image deletion controls.
+
+Do not expose database credentials, API keys, or private storage credentials.
+
+Do not trust frontend-supplied user IDs for authorization.
+
+---
+
+### 11. PROJECT STRUCTURE
+
+Maintain a clean separation of concerns.
+
+Suggested repository structure:
+
+```text
+bestfit/
+│
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── features/
+│   ├── hooks/
+│   ├── lib/
+│   ├── services/
+│   ├── types/
+│   ├── public/
+│   └── tests/
+│
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   ├── middleware/
+│   │   └── utils/
+│   ├── migrations/
+│   ├── tests/
+│   └── requirements.txt
+│
+├── docs/
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+Adjust the structure if the existing repository has a better established architecture.
+
+---
+
+### 12. DEVELOPMENT AND EXECUTION STRATEGY
+
+Implement the application in sequential development milestones, but do not stop after generating a milestone plan.
+
+MILESTONE 1 — FOUNDATION:
+- Repository setup.
+- Database connection.
+- Database migrations.
+- Authentication.
+- Application layout.
+- Design system.
+- Protected routes.
+
+MILESTONE 2 — SMART WARDROBE:
+- Image uploads.
+- Image storage.
+- Background removal.
+- Garment classification.
+- Manual attribute correction.
+- Wardrobe CRUD.
+- Inventory dashboard.
+
+MILESTONE 3 — LAUNDRY:
+- Garment statuses.
+- Batch washing.
+- Wear tracking.
+- Status history.
+- Inventory synchronization.
+
+MILESTONE 4 — AI STYLIST:
+- Outfit-generation pipeline.
+- Occasion selection.
+- Color harmony.
+- Weather integration.
+- Three outfit recommendations.
+- Outfit swapping.
+- Feedback.
+
+MILESTONE 5 — PERSONALIZATION:
+- Skin undertone analysis.
+- Contrast analysis.
+- Mood check-in.
+- Preference learning.
+
+MILESTONE 6 — ANALYTICS:
+- Wear frequency.
+- Most-worn garments.
+- Unworn garment detection.
+- Decluttering insights.
+
+MILESTONE 7 — QUALITY AND DELIVERY:
+- Integration testing.
+- End-to-end testing.
+- Security review.
+- Responsive testing.
+- Performance optimization.
+- Deployment documentation.
+
+At every milestone:
+
+1. Implement actual functionality.
+2. Connect the frontend to the backend.
+3. Persist data in PostgreSQL.
+4. Test the relevant workflows.
+5. Fix errors before continuing.
+6. Update documentation.
+
+Do not leave unfinished modules as buttons, placeholders, or fake demonstrations.
+
+---
+
+### 13. TESTING AND ACCEPTANCE CRITERIA
+
+The application is not complete until the following workflows work end-to-end.
+
+TEST 1 — ACCOUNT:
+A new user can register, log in, access the dashboard, and log out.
+
+TEST 2 — CLOTHING UPLOAD:
+A user uploads a shirt, sees its processed image, reviews detected attributes, edits them, and saves the garment.
+
+TEST 3 — INVENTORY:
+The garment appears in the wardrobe and updates the dashboard counters.
+
+TEST 4 — LAUNDRY:
+The user moves multiple garments into In-Wash, selects them, and returns them to Available using Batch Washed.
+
+TEST 5 — OUTFIT GENERATION:
+The user selects Job Interview, chooses a mood, and generates three outfits using compatible Available garments.
+
+TEST 6 — AVAILABILITY:
+Mark a shirt In-Wash and regenerate outfits. That shirt must not appear in any recommendation.
+
+TEST 7 — OUTFIT FEEDBACK:
+The user rates, rejects, saves, and swaps outfit items. Feedback must be persisted.
+
+TEST 8 — WEAR TRACKING:
+The user selects an outfit, confirms wearing it, and the system updates wear counts and garment statuses exactly once.
+
+TEST 9 — WEATHER:
+Weather information is retrieved from the configured API and used by the recommendation engine.
+
+TEST 10 — PERSONALIZATION:
+The user completes optional undertone analysis, edits the result, and sees the preference reflected in recommendations.
+
+TEST 11 — ANALYTICS:
+The dashboard displays values calculated from actual garment, outfit, and wear-history records.
+
+TEST 12 — USER ISOLATION:
+A second account must never access the first account's records.
+
+TEST 13 — RESPONSIVENESS:
+All important workflows work on desktop, tablet, and mobile.
+
+TEST 14 — FAILURE HANDLING:
+Unavailable external APIs, invalid uploads, missing configuration, and database errors must produce controlled error states.
+
+Write automated tests for these workflows wherever practical.
+
+---
+
+### 14. ENVIRONMENT CONFIGURATION
+
+Create a complete `.env.example` file.
+
+Include variables for:
+
+- DATABASE_URL
+- SECRET_KEY
+- FRONTEND_URL
+- BACKEND_URL
+- CLOUDINARY_CLOUD_NAME
+- CLOUDINARY_API_KEY
+- CLOUDINARY_API_SECRET
+- OPENWEATHER_API_KEY
+- AI_PROVIDER_API_KEY
+- AI_PROVIDER_MODEL
+- Any additional required service configuration.
+
+Never commit real secrets.
+
+The application must support local development with documented setup instructions.
+
+Provide clear instructions for:
+- Installing dependencies.
+- Starting PostgreSQL.
+- Running database migrations.
+- Starting the FastAPI server.
+- Starting Next.js.
+- Configuring external APIs.
+- Running tests.
+- Building production assets.
+- Deploying frontend and backend.
+
+---
+
+### 15. FINAL DELIVERY REQUIREMENTS
+
+Your final delivery must include:
+
+1. Complete frontend source code.
+2. Complete backend source code.
+3. PostgreSQL database schema and migrations.
+4. Working authentication.
+5. Functional wardrobe management.
+6. Functional image processing.
+7. Functional laundry management.
+8. Functional outfit recommendations.
+9. Weather integration.
+10. Personalization modules.
+11. Analytics.
+12. Automated tests.
+13. Environment variable template.
+14. README with setup instructions.
+15. Deployment guide.
+
+Create polished loading states, error states, empty states, and success notifications throughout the application.
+
+Do not use hardcoded sample data as the application's primary data source.
+
+You may provide optional demo seed data for first-time evaluation, but clearly separate it from real user data.
+
+Do not claim that an integration works unless it has been configured and tested.
+
+If an external service requires credentials that are unavailable, implement the integration, document the missing configuration, and provide a functional alternative where possible.
+
+### 16. FINAL EXECUTION INSTRUCTIONS
+
+Start by inspecting the repository and identifying the current implementation state.
+
+Then:
+
+1. Establish the architecture.
+2. Implement the complete application.
+3. Integrate frontend, backend, and database.
+4. Configure AI and external services.
+5. Run database migrations.
+6. Run backend tests.
+7. Run frontend tests.
+8. Run end-to-end tests.
+9. Fix all discovered critical errors.
+10. Verify the major user workflows.
+11. Prepare deployment instructions.
+
+Do not stop after producing a plan, a design, a component library, or a frontend prototype.
+
+Do not leave core features as TODO comments.
+
+Do not substitute mock functionality for real business logic.
+
+Do not silently skip features because they are complex.
+
+When a feature depends on an unavailable external service, clearly identify that dependency and implement a reliable fallback.
+
+**DEFINITION OF DONE:**
+
+BestFit is complete when a real user can register, upload their actual clothing, manage their digital wardrobe, track laundry, obtain context-aware outfit recommendations, interact with recommendations, confirm outfits worn, personalize their preferences, and view accurate analytics — with all data persistently stored and correctly isolated between accounts.
+
+The final result must be a working, integrated, tested, responsive application, not merely a visually impressive demonstration.
+
+Build BestFit as a maintainable software product that can evolve into a commercial SaaS application.

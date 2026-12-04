@@ -1,0 +1,13 @@
+canonical_color,count,percentage,balanced_class_weight
+Black,1910,13.43,0.6207
+Blue,3137,22.05,0.3779
+White,2186,15.37,0.5424
+Grey,1170,8.22,1.0133
+Red,1345,9.45,0.8815
+Green,1290,9.07,0.9191
+Beige,339,2.38,3.4973
+Brown,355,2.5,3.3397
+Pink,781,5.49,1.518
+Yellow,503,3.54,2.357
+Purple,842,5.92,1.4081
+Orange,369,2.59,3.213

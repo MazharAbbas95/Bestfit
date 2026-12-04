@@ -1,0 +1,130 @@
+{
+  "generated_at": "2026-11-29T07:17:26.576559+00:00",
+  "total_catalog_rows": 44446,
+  "upper_body_candidates": 14950,
+  "cleaned_samples": 14227,
+  "quarantined_samples": 723,
+  "retention_rate_pct": 95.16,
+  "quarantine_breakdown": {
+    "exact_md5_duplicate": 582,
+    "ambiguous_multicolor_label": 127,
+    "exact_perceptual_duplicate": 11,
+    "missing_image_file": 3
+  },
+  "near_duplicate_clusters_detected": 650,
+  "num_canonical_classes": 12,
+  "imbalance_ratio_max_to_min": 9.25,
+  "imbalance_strategy": [
+    "Leakage-free StratifiedGroup split over near-duplicate clusters (`dup_group_id`) preserves class distribution without duplicate spillover.",
+    "Inverse-frequency balanced class weights (`n_samples / (n_classes * count)`) passed to classifiers & hyperparameter tuning.",
+    "Evaluation optimizes Macro F1 and Balanced Accuracy rather than raw accuracy alone."
+  ],
+  "class_distribution": [
+    {
+      "canonical_color": "Black",
+      "count": 1910,
+      "percentage": 13.43,
+      "balanced_class_weight": 0.6207
+    },
+    {
+      "canonical_color": "Blue",
+      "count": 3137,
+      "percentage": 22.05,
+      "balanced_class_weight": 0.3779
+    },
+    {
+      "canonical_color": "White",
+      "count": 2186,
+      "percentage": 15.37,
+      "balanced_class_weight": 0.5424
+    },
+    {
+      "canonical_color": "Grey",
+      "count": 1170,
+      "percentage": 8.22,
+      "balanced_class_weight": 1.0133
+    },
+    {
+      "canonical_color": "Red",
+      "count": 1345,
+      "percentage": 9.45,
+      "balanced_class_weight": 0.8815
+    },
+    {
+      "canonical_color": "Green",
+      "count": 1290,
+      "percentage": 9.07,
+      "balanced_class_weight": 0.9191
+    },
+    {
+      "canonical_color": "Beige",
+      "count": 339,
+      "percentage": 2.38,
+      "balanced_class_weight": 3.4973
+    },
+    {
+      "canonical_color": "Brown",
+      "count": 355,
+      "percentage": 2.5,
+      "balanced_class_weight": 3.3397
+    },
+    {
+      "canonical_color": "Pink",
+      "count": 781,
+      "percentage": 5.49,
+      "balanced_class_weight": 1.518
+    },
+    {
+      "canonical_color": "Yellow",
+      "count": 503,
+      "percentage": 3.54,
+      "balanced_class_weight": 2.357
+    },
+    {
+      "canonical_color": "Purple",
+      "count": 842,
+      "percentage": 5.92,
+      "balanced_class_weight": 1.4081
+    },
+    {
+      "canonical_color": "Orange",
+      "count": 369,
+      "percentage": 2.59,
+      "balanced_class_weight": 3.213
+    }
+  ],
+  "raw_label_top_30": {
+    "Blue": 2393,
+    "White": 2211,
+    "Black": 1975,
+    "Green": 1225,
+    "Red": 1152,
+    "Grey": 1090,
+    "Purple": 818,
+    "Navy Blue": 795,
+    "Pink": 750,
+    "Yellow": 484,
+    "Brown": 354,
+    "Orange": 252,
+    "Maroon": 244,
+    "Beige": 167,
+    "Cream": 159,
+    "Multi": 127,
+    "Olive": 107,
+    "Off White": 100,
+    "Peach": 100,
+    "Magenta": 70,
+    "Lavender": 67,
+    "Charcoal": 60,
+    "Teal": 52,
+    "Mustard": 43,
+    "Grey Melange": 36,
+    "Rust": 33,
+    "Turquoise Blue": 24,
+    "Burgundy": 15,
+    "Khaki": 13,
+    "Sea Green": 12
+  },
+  "clean_manifest_path": "/app/applet/ml_color_classifier/datasets/cleaned/clean_manifest.csv",
+  "quarantine_manifest_path": "/app/applet/ml_color_classifier/datasets/cleaned/quarantine_manifest.csv"
+}

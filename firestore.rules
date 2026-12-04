@@ -1,0 +1,421 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidGarmentCategory(category) {
+      return category in [
+        'Shirts',
+        'T-shirts',
+        'Trousers',
+        'Jeans',
+        'Dresses',
+        'Jackets',
+        'Hoodies',
+        'Sweaters',
+        'Shoes',
+        'Accessories',
+        'Other'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'genderNeutralMode', 'stylePreferences', 'preferredColors', 'undertone', 'contrastLevel', 'undertoneConfidence', 'undertoneOverridden', 'recommendedColorFamilies', 'washRules', 'learnedColorWeights', 'learnedFormalityWeights', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'preferredLocation', 'genderNeutralMode', 'preferredTopSize', 'preferredBottomSize', 'preferredShoeSize', 'stylePreferences', 'preferredColors', 'undertone', 'contrastLevel', 'undertoneConfidence', 'undertoneOverridden', 'recommendedColorFamilies', 'washRules', 'learnedColorWeights', 'learnedFormalityWeights', 'learnedCategoryWeights', 'preferenceUpdatedAtMs', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidString(data.email, 3, 254)
+        && isValidString(data.displayName, 1, 120)
+        && (!('photoUrl' in data) || isValidString(data.photoUrl, 0, 1000))
+        && (!('preferredLocation' in data) || isValidString(data.preferredLocation, 0, 120))
+        && data.genderNeutralMode is bool
+        && (!('preferredTopSize' in data) || isValidString(data.preferredTopSize, 0, 20))
+        && (!('preferredBottomSize' in data) || isValidString(data.preferredBottomSize, 0, 20))
+        && (!('preferredShoeSize' in data) || isValidString(data.preferredShoeSize, 0, 20))
+        && isValidStringList(data.stylePreferences, 12)
+        && isValidStringList(data.preferredColors, 16)
+        && data.undertone in ['warm', 'cool', 'neutral', 'unset']
+        && data.contrastLevel in ['high', 'medium', 'low', 'unset']
+        && (data.undertoneConfidence is int || data.undertoneConfidence is float)
+        && data.undertoneConfidence >= 0 && data.undertoneConfidence <= 1
+        && data.undertoneOverridden is bool
+        && isValidStringList(data.recommendedColorFamilies, 12)
+        && data.washRules is map
+        && data.learnedColorWeights is map
+        && data.learnedFormalityWeights is map
+        && (!('learnedCategoryWeights' in data) || data.learnedCategoryWeights is map)
+        && (!('preferenceUpdatedAtMs' in data) || data.preferenceUpdatedAtMs is int || data.preferenceUpdatedAtMs is float)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGarment(data, userId, garmentId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'category', 'subcategory', 'primaryColor', 'primaryColorHex', 'secondaryColors', 'pattern', 'fabricType', 'fabricWeight', 'formality', 'seasons', 'description', 'aiConfidence', 'aiSource', 'status', 'wearCount', 'wearsSinceWash', 'washAfterWears', 'donationFlag', 'imageRef', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'category', 'subcategory', 'primaryColor', 'primaryColorHex', 'secondaryColors', 'pattern', 'fabricType', 'fabricWeight', 'formality', 'seasons', 'description', 'aiConfidence', 'aiSource', 'status', 'wearCount', 'wearsSinceWash', 'washAfterWears', 'lastWornAt', 'donationFlag', 'imageRef', 'colorModelVersion', 'colorMethod', 'colorConfidence', 'colorUserCorrected', 'colorPredictedAt', 'secondaryColorDetails', 'classProbabilities', 'colorReviewRequired', 'createdAt', 'updatedAt'])
+        && data.id == garmentId
+        && data.userId == userId
+        && isValidString(data.name, 1, 140)
+        && isValidGarmentCategory(data.category)
+        && isValidString(data.subcategory, 0, 80)
+        && isValidString(data.primaryColor, 1, 50)
+        && isValidString(data.primaryColorHex, 4, 16)
+        && isValidStringList(data.secondaryColors, 6)
+        && isValidString(data.pattern, 0, 60)
+        && isValidString(data.fabricType, 0, 80)
+        && data.fabricWeight in ['light', 'medium', 'heavy', 'unknown']
+        && data.formality in ['Casual', 'Smart Casual', 'Business', 'Formal', 'Athletic']
+        && isValidStringList(data.seasons, 5)
+        && isValidString(data.description, 0, 600)
+        && (data.aiConfidence is int || data.aiConfidence is float)
+        && data.aiConfidence >= 0 && data.aiConfidence <= 1
+        && isValidString(data.aiSource, 0, 60)
+        && data.status in ['available', 'in_wash', 'in_cleaning', 'archived']
+        && data.wearCount is int && data.wearCount >= 0 && data.wearCount <= 100000
+        && data.wearsSinceWash is int && data.wearsSinceWash >= 0 && data.wearsSinceWash <= 10000
+        && data.washAfterWears is int && data.washAfterWears >= 0 && data.washAfterWears <= 100
+        && (!('lastWornAt' in data) || isValidString(data.lastWornAt, 0, 40))
+        && data.donationFlag is bool
+        && isValidString(data.imageRef, 0, 500)
+        && (!('colorModelVersion' in data) || isValidString(data.colorModelVersion, 0, 80))
+        && (!('colorMethod' in data) || data.colorMethod in ['custom_ml', 'canvas_deterministic_fallback', 'user_manual'])
+        && (!('colorConfidence' in data) || ((data.colorConfidence is int || data.colorConfidence is float) && data.colorConfidence >= 0 && data.colorConfidence <= 1))
+        && (!('colorUserCorrected' in data) || data.colorUserCorrected is bool)
+        && (!('colorPredictedAt' in data) || isValidString(data.colorPredictedAt, 0, 50))
+        && (!('secondaryColorDetails' in data) || (data.secondaryColorDetails is list && data.secondaryColorDetails.size() <= 4 && (data.secondaryColorDetails.size() == 0 || data.secondaryColorDetails[0] is map)))
+        && (!('classProbabilities' in data) || data.classProbabilities is map)
+        && (!('colorReviewRequired' in data) || data.colorReviewRequired is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidColorCorrection(data, userId, correctionId) {
+      return data.keys().hasAll(['id', 'userId', 'garmentId', 'predictedColor', 'predictedHex', 'correctedColor', 'correctedHex', 'modelVersion', 'confidence', 'consentForTraining', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'garmentId', 'predictedColor', 'predictedHex', 'correctedColor', 'correctedHex', 'modelVersion', 'confidence', 'consentForTraining', 'imageDataUrl', 'createdAt'])
+        && data.id == correctionId
+        && data.userId == userId
+        && isValidId(data.garmentId)
+        && isValidString(data.predictedColor, 1, 50)
+        && isValidString(data.predictedHex, 4, 16)
+        && isValidString(data.correctedColor, 1, 50)
+        && isValidString(data.correctedHex, 4, 16)
+        && isValidString(data.modelVersion, 1, 80)
+        && (data.confidence is int || data.confidence is float)
+        && data.confidence >= 0 && data.confidence <= 1
+        && data.consentForTraining is bool
+        && (!('imageDataUrl' in data) || (data.consentForTraining == true && isValidString(data.imageDataUrl, 1, 420000)))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGarmentImage(data, userId, garmentId) {
+      return data.keys().hasAll(['userId', 'garmentId', 'originalDataUrl', 'processedDataUrl', 'bgRemovalApplied', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'garmentId', 'originalDataUrl', 'processedDataUrl', 'bgRemovalApplied', 'createdAt', 'updatedAt'])
+        && data.userId == userId
+        && data.garmentId == garmentId
+        && isValidString(data.originalDataUrl, 1, 420000)
+        && isValidString(data.processedDataUrl, 1, 420000)
+        && data.bgRemovalApplied is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistory(data, userId, historyId) {
+      return data.keys().hasAll(['id', 'userId', 'garmentId', 'garmentName', 'fromStatus', 'toStatus', 'note', 'batchId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'garmentId', 'garmentName', 'fromStatus', 'toStatus', 'note', 'batchId', 'createdAt'])
+        && data.id == historyId
+        && data.userId == userId
+        && isValidId(data.garmentId)
+        && isValidString(data.garmentName, 1, 140)
+        && data.fromStatus in ['available', 'in_wash', 'in_cleaning', 'archived']
+        && data.toStatus in ['available', 'in_wash', 'in_cleaning', 'archived']
+        && isValidString(data.note, 0, 240)
+        && isValidString(data.batchId, 0, 128)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLaundryBatch(data, userId, batchId) {
+      return data.keys().hasAll(['id', 'userId', 'action', 'garmentIds', 'itemCount', 'note', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'action', 'garmentIds', 'itemCount', 'note', 'createdAt'])
+        && data.id == batchId
+        && data.userId == userId
+        && data.action in ['mark_washed', 'move_to_wash', 'move_to_cleaning', 'return_available']
+        && isValidStringList(data.garmentIds, 100)
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
+        && isValidString(data.note, 0, 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOutfit(data, userId, outfitId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'occasion', 'dressCode', 'mood', 'garmentIds', 'itemsSnapshot', 'score', 'scoreBreakdown', 'colorHarmonyType', 'colorHarmonyExplanation', 'weatherExplanation', 'stylingExplanation', 'weatherSummary', 'status', 'rating', 'feedbackNote', 'wornConfirmedDates', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'occasion', 'dressCode', 'mood', 'garmentIds', 'itemsSnapshot', 'score', 'scoreBreakdown', 'colorHarmonyType', 'colorHarmonyExplanation', 'weatherExplanation', 'stylingExplanation', 'weatherSummary', 'status', 'rating', 'feedbackNote', 'wornConfirmedDates', 'processedFeedbackEvents', 'createdAt', 'updatedAt'])
+        && data.id == outfitId
+        && data.userId == userId
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.occasion, 1, 80)
+        && isValidString(data.dressCode, 1, 60)
+        && isValidString(data.mood, 1, 60)
+        && isValidStringList(data.garmentIds, 10)
+        && data.itemsSnapshot is list && data.itemsSnapshot.size() >= 1 && data.itemsSnapshot.size() <= 10 && data.itemsSnapshot[0] is map
+        && (data.score is int || data.score is float) && data.score >= 0 && data.score <= 100
+        && data.scoreBreakdown is map
+        && isValidString(data.colorHarmonyType, 1, 60)
+        && isValidString(data.colorHarmonyExplanation, 0, 400)
+        && isValidString(data.weatherExplanation, 0, 400)
+        && isValidString(data.stylingExplanation, 0, 600)
+        && isValidString(data.weatherSummary, 0, 160)
+        && data.status in ['recommended', 'selected', 'saved', 'rejected']
+        && data.rating is int && data.rating >= 0 && data.rating <= 5
+        && isValidString(data.feedbackNote, 0, 400)
+        && isValidStringList(data.wornConfirmedDates, 60)
+        && (!('processedFeedbackEvents' in data) || isValidStringList(data.processedFeedbackEvents, 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWearHistory(data, userId, wearId) {
+      return data.keys().hasAll(['id', 'userId', 'outfitId', 'outfitTitle', 'occasion', 'wornDate', 'garmentIds', 'garmentNames', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'outfitId', 'outfitTitle', 'occasion', 'wornDate', 'garmentIds', 'garmentNames', 'createdAt'])
+        && data.id == wearId
+        && data.userId == userId
+        && isValidId(data.outfitId)
+        && isValidString(data.outfitTitle, 1, 140)
+        && isValidString(data.occasion, 1, 80)
+        && isValidString(data.wornDate, 10, 10) && data.wornDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidStringList(data.garmentIds, 10)
+        && isValidStringList(data.garmentNames, 10)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMoodCheckin(data, userId, checkinId) {
+      return data.keys().hasAll(['id', 'userId', 'mood', 'customMood', 'note', 'source', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'mood', 'customMood', 'note', 'source', 'createdAt'])
+        && data.id == checkinId
+        && data.userId == userId
+        && isValidString(data.mood, 1, 60)
+        && isValidString(data.customMood, 0, 80)
+        && isValidString(data.note, 0, 240)
+        && data.source in ['manual', 'expression_assisted']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSkinAnalysis(data, userId, analysisId) {
+      return data.keys().hasAll(['id', 'userId', 'undertone', 'contrastLevel', 'confidence', 'recommendedColors', 'avoidColors', 'notes', 'overridden', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'undertone', 'contrastLevel', 'confidence', 'recommendedColors', 'avoidColors', 'notes', 'overridden', 'createdAt'])
+        && data.id == analysisId
+        && data.userId == userId
+        && data.undertone in ['warm', 'cool', 'neutral']
+        && data.contrastLevel in ['high', 'medium', 'low']
+        && (data.confidence is int || data.confidence is float) && data.confidence >= 0 && data.confidence <= 1
+        && isValidStringList(data.recommendedColors, 12)
+        && isValidStringList(data.avoidColors, 8)
+        && isValidString(data.notes, 0, 400)
+        && data.overridden is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWeatherSnapshot(data, userId, snapshotId) {
+      return data.keys().hasAll(['id', 'userId', 'locationName', 'temperatureC', 'feelsLikeC', 'humidity', 'rainProbability', 'condition', 'windKph', 'source', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'locationName', 'temperatureC', 'feelsLikeC', 'humidity', 'rainProbability', 'condition', 'windKph', 'source', 'createdAt'])
+        && data.id == snapshotId
+        && data.userId == userId
+        && isValidString(data.locationName, 1, 120)
+        && (data.temperatureC is int || data.temperatureC is float)
+        && (data.feelsLikeC is int || data.feelsLikeC is float)
+        && (data.humidity is int || data.humidity is float)
+        && (data.rainProbability is int || data.rainProbability is float)
+        && isValidString(data.condition, 1, 80)
+        && (data.windKph is int || data.windKph is float)
+        && isValidString(data.source, 1, 60)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'preferredLocation', 'genderNeutralMode', 'preferredTopSize', 'preferredBottomSize', 'preferredShoeSize', 'stylePreferences', 'preferredColors', 'washRules', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['undertone', 'contrastLevel', 'undertoneConfidence', 'undertoneOverridden', 'recommendedColorFamilies', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['learnedColorWeights', 'learnedFormalityWeights', 'learnedCategoryWeights', 'preferenceUpdatedAtMs', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /garments/{garmentId} {
+        allow get: if isValidId(userId) && isValidId(garmentId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(garmentId) && isOwner(userId)
+          && isValidGarment(incoming(), userId, garmentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(garmentId) && isOwner(userId)
+          && isValidGarment(incoming(), userId, garmentId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'subcategory', 'primaryColor', 'primaryColorHex', 'secondaryColors', 'pattern', 'fabricType', 'fabricWeight', 'formality', 'seasons', 'description', 'washAfterWears', 'donationFlag', 'imageRef', 'colorUserCorrected', 'colorMethod', 'colorReviewRequired', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'wearsSinceWash', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'wearCount', 'wearsSinceWash', 'lastWornAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['donationFlag', 'status', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(garmentId) && isOwner(userId);
+      }
+
+      match /color_corrections/{correctionId} {
+        allow get: if isValidId(userId) && isValidId(correctionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(correctionId) && isOwner(userId)
+          && isValidColorCorrection(incoming(), userId, correctionId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(correctionId) && isOwner(userId);
+      }
+
+      match /garment_images/{garmentId} {
+        allow get: if isValidId(userId) && isValidId(garmentId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(garmentId) && isOwner(userId)
+          && isValidGarmentImage(incoming(), userId, garmentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(garmentId) && isOwner(userId)
+          && isValidGarmentImage(incoming(), userId, garmentId)
+          && incoming().userId == existing().userId
+          && incoming().garmentId == existing().garmentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['originalDataUrl', 'processedDataUrl', 'bgRemovalApplied', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(garmentId) && isOwner(userId);
+      }
+
+      match /status_history/{historyId} {
+        allow get: if isValidId(userId) && isValidId(historyId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(historyId) && isOwner(userId)
+          && isValidStatusHistory(incoming(), userId, historyId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(historyId) && isOwner(userId);
+      }
+
+      match /laundry_batches/{batchId} {
+        allow get: if isValidId(userId) && isValidId(batchId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(batchId) && isOwner(userId)
+          && isValidLaundryBatch(incoming(), userId, batchId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(batchId) && isOwner(userId);
+      }
+
+      match /outfits/{outfitId} {
+        allow get: if isValidId(userId) && isValidId(outfitId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(outfitId) && isOwner(userId)
+          && isValidOutfit(incoming(), userId, outfitId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(outfitId) && isOwner(userId)
+          && isValidOutfit(incoming(), userId, outfitId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'processedFeedbackEvents', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'feedbackNote', 'status', 'processedFeedbackEvents', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['garmentIds', 'itemsSnapshot', 'score', 'scoreBreakdown', 'colorHarmonyType', 'colorHarmonyExplanation', 'weatherExplanation', 'stylingExplanation', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['wornConfirmedDates', 'status', 'processedFeedbackEvents', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(outfitId) && isOwner(userId);
+      }
+
+      match /wear_history/{wearId} {
+        allow get: if isValidId(userId) && isValidId(wearId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(wearId) && isOwner(userId)
+          && isValidWearHistory(incoming(), userId, wearId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(wearId) && isOwner(userId);
+      }
+
+      match /mood_checkins/{checkinId} {
+        allow get: if isValidId(userId) && isValidId(checkinId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(checkinId) && isOwner(userId)
+          && isValidMoodCheckin(incoming(), userId, checkinId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(checkinId) && isOwner(userId);
+      }
+
+      match /skin_analyses/{analysisId} {
+        allow get: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(analysisId) && isOwner(userId)
+          && isValidSkinAnalysis(incoming(), userId, analysisId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(analysisId) && isOwner(userId)
+          && isValidSkinAnalysis(incoming(), userId, analysisId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['undertone', 'contrastLevel', 'recommendedColors', 'avoidColors', 'notes', 'overridden']);
+        allow delete: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+      }
+
+      match /weather_snapshots/{snapshotId} {
+        allow get: if isValidId(userId) && isValidId(snapshotId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(snapshotId) && isOwner(userId)
+          && isValidWeatherSnapshot(incoming(), userId, snapshotId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(snapshotId) && isOwner(userId);
+      }
+    }
+  }
+}

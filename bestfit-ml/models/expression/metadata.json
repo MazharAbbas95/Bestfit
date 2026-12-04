@@ -1,0 +1,62 @@
+{
+  "model_version": "bestfit-expression-classifier-v1",
+  "model_family": "SVM_RBF",
+  "calibrated": false,
+  "calibration_method": "none",
+  "trained_at": "2026-12-03T06:26:31.481170+00:00",
+  "num_features": 975,
+  "classes": [
+    "Angry",
+    "Disgust",
+    "Fear",
+    "Happy",
+    "Neutral",
+    "Sad",
+    "Surprise"
+  ],
+  "mood_suggestions": {
+    "Happy": "Energetic",
+    "Surprise": "Creative",
+    "Neutral": "Minimal",
+    "Sad": "Low-Energy",
+    "Angry": "Confident & Bold",
+    "Fear": "Relaxed",
+    "Disgust": "Minimal"
+  },
+  "confidence_review_threshold": 0.45,
+  "feature_extractor_config": {
+    "face_size": 48,
+    "clahe_clip": 1.8,
+    "hog_orientations": 8,
+    "hog_pixels_per_cell": [
+      8,
+      8
+    ],
+    "hog_cells_per_block": [
+      2,
+      2
+    ],
+    "lbp_grid": [
+      4,
+      4
+    ],
+    "lbp_method": "uniform",
+    "regional_stats": 15
+  },
+  "split_counts": {
+    "train": 14049,
+    "val": 9608,
+    "test": 10329
+  },
+  "test_metrics": {
+    "accuracy": 0.504,
+    "macro_f1": 0.4574,
+    "weighted_f1": 0.4956,
+    "balanced_accuracy": 0.4378,
+    "precision_macro": 0.5247,
+    "recall_macro": 0.4378,
+    "log_loss": 1.3115,
+    "inference_ms_per_sample": 4.6119
+  },
+  "ethics_notice": "Facial expression classification predicts visible facial muscle appearance only and is not a definitive measurement of internal emotional state. Users may always select mood manually."
+}

@@ -1,0 +1,105 @@
+{
+  "generated_at": "2026-11-29T07:16:50.522653+00:00",
+  "dataset_slug": "paramaggarwal/fashion-product-images-small",
+  "dataset_url": "https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small",
+  "license": "MIT (Fashion Product Images Small)",
+  "acquisition_method": "kaggle_api_v1_public_stream",
+  "archive_path": "/tmp/bestfit_ml_datasets/raw/fashion-product-images-small.zip",
+  "archive_size_mb": 565.16,
+  "archive_sha256": "e223d09ba5fb5829892e507989dba11b2549a31fabed994ad5353e4b6ef87b7a",
+  "dataset_root": "/tmp/bestfit_ml_datasets/extracted",
+  "total_styles_rows": 44446,
+  "malformed_csv_rows": 0,
+  "total_extracted_image_files": 44441,
+  "upper_body_filter_types": [
+    "Blazers",
+    "Jackets",
+    "Kurtas",
+    "Shirts",
+    "Sweaters",
+    "Sweatshirts",
+    "Tops",
+    "Tshirts",
+    "Tunics"
+  ],
+  "upper_body_row_count": 14950,
+  "upper_body_present_images": 14947,
+  "upper_body_missing_images": 3,
+  "upper_body_missing_color_labels": 0,
+  "upper_body_article_type_counts": {
+    "Tshirts": 7070,
+    "Shirts": 3217,
+    "Kurtas": 1844,
+    "Tops": 1762,
+    "Sweatshirts": 285,
+    "Sweaters": 277,
+    "Jackets": 258,
+    "Tunics": 229,
+    "Blazers": 8
+  },
+  "upper_body_raw_color_counts": {
+    "Blue": 2393,
+    "White": 2211,
+    "Black": 1975,
+    "Green": 1225,
+    "Red": 1152,
+    "Grey": 1090,
+    "Purple": 818,
+    "Navy Blue": 795,
+    "Pink": 750,
+    "Yellow": 484,
+    "Brown": 354,
+    "Orange": 252,
+    "Maroon": 244,
+    "Beige": 167,
+    "Cream": 159,
+    "Multi": 127,
+    "Olive": 107,
+    "Off White": 100,
+    "Peach": 100,
+    "Magenta": 70,
+    "Lavender": 67,
+    "Charcoal": 60,
+    "Teal": 52,
+    "Mustard": 43,
+    "Grey Melange": 36,
+    "Rust": 33,
+    "Turquoise Blue": 24,
+    "Burgundy": 15,
+    "Khaki": 13,
+    "Sea Green": 12,
+    "Gold": 5,
+    "Coffee Brown": 4,
+    "Tan": 4,
+    "Lime Green": 3,
+    "Mauve": 2,
+    "Mushroom Brown": 1,
+    "Silver": 1,
+    "Fluorescent Green": 1,
+    "Nude": 1
+  },
+  "sample_inspection": {
+    "sample_size": 600,
+    "corrupt_in_sample": 0,
+    "formats": {
+      "JPEG": 600
+    },
+    "modes": {
+      "RGB": 600
+    },
+    "width_min_max": [
+      60,
+      60
+    ],
+    "height_min_max": [
+      80,
+      80
+    ]
+  },
+  "known_limitations": [
+    "Product catalog thumbnails are primarily studio photographs on uniform white/light backgrounds (~60x80 default small resolution).",
+    "Lighting is relatively controlled compared to casual user smartphone wardrobe photos.",
+    "Raw `baseColour` annotations contain overlapping/inconsistent labels (e.g., Navy Blue vs Blue, Charcoal vs Grey, Off White vs White, Multi, NA).",
+    "Severe class imbalance: Black, Blue, and White dominate upper-body shirts/tops while Orange, Yellow, and Purple have far fewer samples."
+  ]
+}

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: bestfit-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ML_PYTHON_BIN
+        value: /opt/bestfit_ml_venv/bin/python
+      - key: AI_PROVIDER_MODEL
+        value: gemini-4-hydrogen
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: BESTFIT_ML_SECRET
+        generateValue: true

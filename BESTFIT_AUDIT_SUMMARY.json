@@ -1,0 +1,105 @@
+{
+  "auditDate": "2026-12-03",
+  "overallStatus": "partially_working",
+  "postAuditRemediation": {
+    "expressFirebaseBearerAuth": "implemented",
+    "fastapiInternalSecretAuth": "implemented",
+    "malformedJsonJsonError": "implemented",
+    "imageMimeSignatureValidation": "implemented",
+    "geminiEnvExampleCorrected": "implemented",
+    "liveAuthVerification": "verified_for_bearerless_requests",
+    "remainingNotVerified": [
+      "firebaseAuthenticatedBrowserSession",
+      "physicalCamera",
+      "realGarmentGroundTruth",
+      "realFaceExpressionSamples"
+    ]
+  },
+  "stack": {
+    "frontend": "React 19, TypeScript, Vite 8, Tailwind CSS 4",
+    "backend": "Express 4",
+    "mlService": "FastAPI, Uvicorn",
+    "database": "Firebase Authentication, Cloud Firestore",
+    "colorModel": "XGBoost 136 features",
+    "expressionModel": "SVM RBF 975 features",
+    "opencv": "Hybrid CIELAB/edge/GrabCut"
+  },
+  "verification": {
+    "frontendTests": {"status": "passed", "files": 3, "tests": 25},
+    "typescript": {"status": "passed"},
+    "frontendBuild": {"status": "passed", "bundleBytes": 1509180},
+    "pythonTests": {"status": "passed", "tests": 14},
+    "expressHealth": {"status": "verified"},
+    "fastapiHealth": {"status": "verified"},
+    "colorArtifactLoad": {"status": "verified", "bytes": 7904778},
+    "expressionArtifactLoad": {"status": "verified", "bytes": 20736714},
+    "syntheticColorPrediction": {
+      "status": "verified",
+      "predicted": "Blue",
+      "bestfitName": "Denim Blue",
+      "confidence": 0.9951,
+      "modelLatencyMs": 72.59,
+      "httpWallTimeMs": 1582.7454
+    },
+    "noFaceExpression": {
+      "status": "verified",
+      "faceDetected": false,
+      "latencyMs": 160.99
+    },
+    "cameraBrowser": "not_verified",
+    "firebaseLive": "not_verified",
+    "realGarmentGroundTruth": "not_verified"
+  },
+  "datasets": {
+    "color": {
+      "slug": "paramaggarwal/fashion-product-images-small",
+      "license": "MIT",
+      "cleaned": 14227,
+      "quarantine": 723,
+      "train": 5732,
+      "validation": 4324,
+      "test": 4171
+    },
+    "expression": {
+      "slug": "msambare/fer2013",
+      "license": "ODbL/Database Contents",
+      "raw": 35887,
+      "cleaned": 33986,
+      "quarantine": 1901,
+      "train": 14049,
+      "validation": 9608,
+      "test": 10329
+    }
+  },
+  "modelMetrics": {
+    "color": {
+      "family": "XGBoost",
+      "features": 136,
+      "calibrated": false,
+      "accuracy": 0.7377,
+      "top2Accuracy": 0.8703,
+      "macroF1": 0.6628,
+      "weightedF1": 0.7372,
+      "balancedAccuracy": 0.6636,
+      "logLoss": 0.9283
+    },
+    "expression": {
+      "family": "SVM_RBF",
+      "features": 975,
+      "calibrated": false,
+      "accuracy": 0.504,
+      "macroF1": 0.4574,
+      "weightedF1": 0.4956,
+      "balancedAccuracy": 0.4378,
+      "logLoss": 1.3115
+    }
+  },
+  "majorIssues": [
+    {"id": "BF-01", "severity": "High", "component": "Express API", "issue": "ML and image endpoints lack authentication"},
+    {"id": "BF-02", "severity": "High", "component": "Python integration", "issue": "Internal service authentication is not implemented"},
+    {"id": "BF-04", "severity": "High", "component": "Environment", "issue": "GEMINI_API_KEY example contains an ML URL"},
+    {"id": "BF-05", "severity": "High", "component": "Expression classifier", "issue": "Only 50.40% holdout accuracy"},
+    {"id": "BF-08", "severity": "High", "component": "OpenCV", "issue": "No real garment ground-truth mask validation"},
+    {"id": "BF-10", "severity": "High", "component": "Firestore", "issue": "Live authenticated isolation not verified"}
+  ]
+}

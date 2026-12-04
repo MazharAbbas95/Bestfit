@@ -1,0 +1,6 @@
+{
+  "name": "BestFit",
+  "description": "AI-powered Smart Wardrobe & Personal Outfit Assistant — know what you own, know what is clean, discover what to wear.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

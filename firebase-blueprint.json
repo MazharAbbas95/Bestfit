@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, style preferences, wash rules, undertone personalization, and learned weights.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "preferredLocation": { "type": "string", "maxLength": 120 },
+        "genderNeutralMode": { "type": "boolean" },
+        "preferredTopSize": { "type": "string", "maxLength": 20 },
+        "preferredBottomSize": { "type": "string", "maxLength": 20 },
+        "preferredShoeSize": { "type": "string", "maxLength": 20 },
+        "stylePreferences": { "type": "array" },
+        "preferredColors": { "type": "array" },
+        "undertone": { "type": "string", "enum": ["warm", "cool", "neutral", "unset"] },
+        "contrastLevel": { "type": "string", "enum": ["high", "medium", "low", "unset"] },
+        "undertoneConfidence": { "type": "number" },
+        "undertoneOverridden": { "type": "boolean" },
+        "recommendedColorFamilies": { "type": "array" },
+        "washRules": { "type": "object" },
+        "learnedColorWeights": { "type": "object" },
+        "learnedFormalityWeights": { "type": "object" },
+        "learnedCategoryWeights": { "type": "object" },
+        "preferenceUpdatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Garment": {
+      "title": "Garment",
+      "description": "Individual wardrobe clothing item owned by a specific user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 60 },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "primaryColor": { "type": "string", "maxLength": 50 },
+        "primaryColorHex": { "type": "string", "maxLength": 16 },
+        "secondaryColors": { "type": "array" },
+        "pattern": { "type": "string", "maxLength": 60 },
+        "fabricType": { "type": "string", "maxLength": 80 },
+        "fabricWeight": { "type": "string", "enum": ["light", "medium", "heavy", "unknown"] },
+        "formality": { "type": "string", "enum": ["Casual", "Smart Casual", "Business", "Formal", "Athletic"] },
+        "seasons": { "type": "array" },
+        "description": { "type": "string", "maxLength": 600 },
+        "aiConfidence": { "type": "number" },
+        "aiSource": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["available", "in_wash", "in_cleaning", "archived"] },
+        "wearCount": { "type": "integer" },
+        "wearsSinceWash": { "type": "integer" },
+        "washAfterWears": { "type": "integer" },
+        "lastWornAt": { "type": "string", "maxLength": 40 },
+        "donationFlag": { "type": "boolean" },
+        "imageRef": { "type": "string", "maxLength": 500 },
+        "colorModelVersion": { "type": "string", "maxLength": 80 },
+        "colorMethod": { "type": "string", "enum": ["custom_ml", "canvas_deterministic_fallback", "user_manual"] },
+        "colorConfidence": { "type": "number" },
+        "colorUserCorrected": { "type": "boolean" },
+        "colorPredictedAt": { "type": "string", "maxLength": 50 },
+        "secondaryColorDetails": { "type": "array" },
+        "classProbabilities": { "type": "object" },
+        "colorReviewRequired": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "category", "primaryColor", "primaryColorHex", "formality", "status", "wearCount", "wearsSinceWash", "washAfterWears", "createdAt", "updatedAt"]
+    },
+    "GarmentImage": {
+      "title": "GarmentImage",
+      "description": "Processed studio preview and compressed original image for a garment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "garmentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "originalDataUrl": { "type": "string", "maxLength": 420000 },
+        "processedDataUrl": { "type": "string", "maxLength": 420000 },
+        "bgRemovalApplied": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "garmentId", "originalDataUrl", "processedDataUrl", "bgRemovalApplied", "createdAt", "updatedAt"]
+    },
+    "StatusHistory": {
+      "title": "StatusHistory",
+      "description": "Audit log of garment laundry and availability state transitions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "garmentId": { "type": "string", "maxLength": 128 },
+        "garmentName": { "type": "string", "maxLength": 140 },
+        "fromStatus": { "type": "string", "maxLength": 30 },
+        "toStatus": { "type": "string", "maxLength": 30 },
+        "note": { "type": "string", "maxLength": 240 },
+        "batchId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "garmentId", "garmentName", "fromStatus", "toStatus", "createdAt"]
+    },
+    "LaundryBatch": {
+      "title": "LaundryBatch",
+      "description": "Bulk laundry action record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "action": { "type": "string", "enum": ["mark_washed", "move_to_wash", "move_to_cleaning", "return_available"] },
+        "garmentIds": { "type": "array" },
+        "itemCount": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "action", "garmentIds", "itemCount", "createdAt"]
+    },
+    "Outfit": {
+      "title": "Outfit",
+      "description": "Generated, selected, saved, or rated outfit combination.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "occasion": { "type": "string", "maxLength": 80 },
+        "dressCode": { "type": "string", "maxLength": 60 },
+        "mood": { "type": "string", "maxLength": 60 },
+        "garmentIds": { "type": "array" },
+        "itemsSnapshot": { "type": "array" },
+        "score": { "type": "number" },
+        "scoreBreakdown": { "type": "object" },
+        "colorHarmonyType": { "type": "string", "maxLength": 60 },
+        "colorHarmonyExplanation": { "type": "string", "maxLength": 400 },
+        "weatherExplanation": { "type": "string", "maxLength": 400 },
+        "stylingExplanation": { "type": "string", "maxLength": 600 },
+        "weatherSummary": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["recommended", "selected", "saved", "rejected"] },
+        "rating": { "type": "integer" },
+        "feedbackNote": { "type": "string", "maxLength": 400 },
+        "wornConfirmedDates": { "type": "array" },
+        "processedFeedbackEvents": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "occasion", "dressCode", "mood", "garmentIds", "itemsSnapshot", "score", "status", "wornConfirmedDates", "createdAt", "updatedAt"]
+    },
+    "WearHistory": {
+      "title": "WearHistory",
+      "description": "Confirmed daily wear record tying an outfit and garments to a specific date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "outfitId": { "type": "string", "maxLength": 128 },
+        "outfitTitle": { "type": "string", "maxLength": 140 },
+        "occasion": { "type": "string", "maxLength": 80 },
+        "wornDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "garmentIds": { "type": "array" },
+        "garmentNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "outfitId", "outfitTitle", "wornDate", "garmentIds", "garmentNames", "createdAt"]
+    },
+    "MoodCheckin": {
+      "title": "MoodCheckin",
+      "description": "Daily user mood and vibe selection for outfit personalization.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mood": { "type": "string", "maxLength": 60 },
+        "customMood": { "type": "string", "maxLength": 80 },
+        "note": { "type": "string", "maxLength": 240 },
+        "source": { "type": "string", "enum": ["manual", "expression_assisted"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "mood", "source", "createdAt"]
+    },
+    "SkinAnalysis": {
+      "title": "SkinAnalysis",
+      "description": "Optional skin undertone and contrast estimation result (no biometric raw photos stored).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "undertone": { "type": "string", "enum": ["warm", "cool", "neutral"] },
+        "contrastLevel": { "type": "string", "enum": ["high", "medium", "low"] },
+        "confidence": { "type": "number" },
+        "recommendedColors": { "type": "array" },
+        "avoidColors": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "overridden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "undertone", "contrastLevel", "confidence", "recommendedColors", "overridden", "createdAt"]
+    },
+    "WeatherSnapshot": {
+      "title": "WeatherSnapshot",
+      "description": "Saved weather observation snapshot used for outfit scoring.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "locationName": { "type": "string", "maxLength": 120 },
+        "temperatureC": { "type": "number" },
+        "feelsLikeC": { "type": "number" },
+        "humidity": { "type": "number" },
+        "rainProbability": { "type": "number" },
+        "condition": { "type": "string", "maxLength": 80 },
+        "windKph": { "type": "number" },
+        "source": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "locationName", "temperatureC", "condition", "source", "createdAt"]
+    },
+    "ColorCorrection": {
+      "title": "ColorCorrection",
+      "description": "User-submitted garment color correction for controlled ML model improvement with explicit training consent.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "garmentId": { "type": "string", "maxLength": 128 },
+        "predictedColor": { "type": "string", "maxLength": 50 },
+        "predictedHex": { "type": "string", "maxLength": 16 },
+        "correctedColor": { "type": "string", "maxLength": 50 },
+        "correctedHex": { "type": "string", "maxLength": 16 },
+        "modelVersion": { "type": "string", "maxLength": 80 },
+        "confidence": { "type": "number" },
+        "consentForTraining": { "type": "boolean" },
+        "imageDataUrl": { "type": "string", "maxLength": 420000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "garmentId", "predictedColor", "correctedColor", "modelVersion", "consentForTraining", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, style preferences, undertone settings, and learned preference weights."
+    },
+    "/users/{userId}/garments/{garmentId}": {
+      "schema": { "$ref": "#/entities/Garment" },
+      "description": "User wardrobe garments isolated by owner UID."
+    },
+    "/users/{userId}/garment_images/{garmentId}": {
+      "schema": { "$ref": "#/entities/GarmentImage" },
+      "description": "Processed studio cutout and compressed original photo for each garment."
+    },
+    "/users/{userId}/status_history/{historyId}": {
+      "schema": { "$ref": "#/entities/StatusHistory" },
+      "description": "Audit log of garment laundry and availability transitions."
+    },
+    "/users/{userId}/laundry_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/LaundryBatch" },
+      "description": "Bulk laundry state updates."
+    },
+    "/users/{userId}/outfits/{outfitId}": {
+      "schema": { "$ref": "#/entities/Outfit" },
+      "description": "Generated, selected, saved, and rated outfit combinations."
+    },
+    "/users/{userId}/wear_history/{wearId}": {
+      "schema": { "$ref": "#/entities/WearHistory" },
+      "description": "Confirmed daily wear logs preventing duplicate confirmations."
+    },
+    "/users/{userId}/mood_checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/MoodCheckin" },
+      "description": "Daily mood check-in records."
+    },
+    "/users/{userId}/skin_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/SkinAnalysis" },
+      "description": "Skin undertone and contrast estimation records."
+    },
+    "/users/{userId}/weather_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/WeatherSnapshot" },
+      "description": "Recent weather context snapshots."
+    },
+    "/users/{userId}/color_corrections/{correctionId}": {
+      "schema": { "$ref": "#/entities/ColorCorrection" },
+      "description": "User color corrections for controlled offline ML retraining."
+    }
+  }
+}

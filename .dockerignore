@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env*
+node_modules
+dist
+coverage
+*.log
+**/__pycache__/
+**/*.py[cod]
+**/kaggle.json
+bestfit-ml/.venv/
+bestfit-ml/datasets/
+bestfit-ml/reports/
+bestfit-ml/.pytest_cache/
+bestfit-ml/models/backups/
