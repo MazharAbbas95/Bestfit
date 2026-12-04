@@ -140,7 +140,7 @@ describe('Perceptual Color Science & Computer Vision Pipeline', () => {
   });
 });
 
-describe('Gemini Prediction Schema Validation & Controlled Taxonomy', () => {
+describe('AI Prediction Schema Validation & Controlled Taxonomy', () => {
   it('accepts and preserves every canonical garment category', () => {
     for (const category of GARMENT_CATEGORIES) {
       const result = validateGarmentPrediction({

@@ -439,7 +439,7 @@ export function validateGarmentPrediction(
     },
     validationStatus: correctionsApplied.length > 0 ? 'corrected' : 'accepted',
     correctionsApplied,
-    source: fallbackHints?.source || String(d.source || 'Gemini Vision'),
+    source: fallbackHints?.source || String(d.source || 'Cloudflare Workers AI'),
     washAfterWears,
     ...(typeof d.colorModelVersion === 'string'
       ? { colorModelVersion: d.colorModelVersion.slice(0, 80) }

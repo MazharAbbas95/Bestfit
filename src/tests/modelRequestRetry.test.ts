@@ -17,7 +17,7 @@ function overloadedError(): Error {
 }
 
 describe('transient model request retries', () => {
-  it('retries Gemini 503 overload responses with bounded backoff', async () => {
+  it('retries transient model overload responses with bounded backoff', async () => {
     let attempts = 0;
     const delays: number[] = [];
 

@@ -12,8 +12,10 @@ services:
       - key: ML_PYTHON_BIN
         value: /opt/bestfit_ml_venv/bin/python
       - key: AI_PROVIDER_MODEL
-        value: gemini-4-hydrogen
-      - key: GEMINI_API_KEY
+        value: "@cf/meta/llama-4-scout-17b-16e-instruct"
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
         sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false

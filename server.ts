@@ -6,12 +6,17 @@ import crypto from 'crypto';
 import { spawn, type ChildProcess } from 'child_process';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI, Type } from '@google/genai';
 import {
   mapToControlledColor,
   validateGarmentPrediction,
   validateSkinPrediction,
 } from './src/lib/predictionValidator.ts';
+import {
+  DEFAULT_CLOUDFLARE_MODEL,
+  generateCloudflareWorkersAiText,
+  isValidCloudflareModelId,
+  parseStructuredModelResponse,
+} from './src/lib/cloudflareWorkersAi.ts';
 import { NAMED_PALETTE_18 } from './src/lib/colorScience.ts';
 import {
   CustomMlColorPrediction,
@@ -172,30 +177,6 @@ const ML_EXPRESSION_METADATA_PATH = path.join(
 let mlSidecarProcess: ChildProcess | null = null;
 let mlSidecarStarting: Promise<void> | null = null;
 
-const DEPRECATED_MODELS = new Set([
-  'gemini-1.5-flash',
-  'gemini-1.5-pro',
-  'gemini-pro',
-  'gemini-2.0-flash',
-  'gemini-2.0-pro',
-  'gemini-2.0-flash-thinking',
-]);
-
-const SUPPORTED_ACTIVE_MODELS = new Set([
-  'gemini-4-hydrogen',
-  'gemini-4-neon',
-  'gemini-4-carbon',
-  'gemini-4-argon',
-  'gemini-3.1-flash-lite',
-]);
-
-function isAllowedModelId(modelId: string): boolean {
-  const clean = modelId.trim();
-  if (!clean || DEPRECATED_MODELS.has(clean)) return false;
-  if (SUPPORTED_ACTIVE_MODELS.has(clean)) return true;
-  return /^gemini-(2\.5|3\.[0-9]+|4\.[0-9]+)-[a-z0-9.-]+$/i.test(clean);
-}
-
 interface ModelVerificationState {
   configuredModel: string;
   validSyntax: boolean;
@@ -205,26 +186,65 @@ interface ModelVerificationState {
   warning?: string;
 }
 
-let cachedModelCheck: { model: string; expiresAt: number; state: ModelVerificationState } | null = null;
-
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+interface CloudflareAiConfig {
+  accountId: string;
+  apiToken: string;
+  model: string;
 }
 
-async function verifyConfiguredModel(ai: GoogleGenAI | null): Promise<ModelVerificationState> {
-  const configured = (process.env.AI_PROVIDER_MODEL || 'gemini-4-hydrogen').trim();
-  const validSyntax = isAllowedModelId(configured);
+interface PrimaryAiSchema {
+  type: string;
+  properties?: Record<string, unknown>;
+  required?: string[];
+  [key: string]: unknown;
+}
+
+interface PrimaryAiContentPart {
+  text?: string;
+  inlineData?: { mimeType: string; data: string };
+}
+
+interface PrimaryAiGenerationRequest {
+  model: string;
+  contents: string | { parts: PrimaryAiContentPart[] };
+  config?: {
+    systemInstruction?: string;
+    responseMimeType?: string;
+    responseSchema?: PrimaryAiSchema;
+  };
+}
+
+interface PrimaryAiClient {
+  models: {
+    generateContent(request: PrimaryAiGenerationRequest): Promise<{ text: string }>;
+  };
+}
+
+const Type = {
+  OBJECT: 'object',
+  STRING: 'string',
+  ARRAY: 'array',
+  NUMBER: 'number',
+  INTEGER: 'integer',
+  BOOLEAN: 'boolean',
+} as const;
+
+let cachedModelCheck: { model: string; state: ModelVerificationState } | null = null;
+
+function getCloudflareAiConfig(): CloudflareAiConfig | null {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !apiToken) return null;
+  return {
+    accountId,
+    apiToken,
+    model: (process.env.AI_PROVIDER_MODEL || DEFAULT_CLOUDFLARE_MODEL).trim(),
+  };
+}
+
+function verifyConfiguredModel(): ModelVerificationState {
+  const configured = (process.env.AI_PROVIDER_MODEL || DEFAULT_CLOUDFLARE_MODEL).trim();
+  const validSyntax = isValidCloudflareModelId(configured);
 
   if (!validSyntax) {
     return {
@@ -233,56 +253,115 @@ async function verifyConfiguredModel(ai: GoogleGenAI | null): Promise<ModelVerif
       verified: false,
       supportedActions: [],
       checkedAtIso: new Date().toISOString(),
-      warning: `Configured model "${configured}" is unsupported or deprecated. Use gemini-4-hydrogen or another supported model.`,
+      warning: `Configured model "${configured}" is not a valid Cloudflare Workers AI model ID.`,
     };
   }
 
-  if (!ai) {
+  if (!getCloudflareAiConfig()) {
     return {
       configuredModel: configured,
       validSyntax: true,
       verified: false,
       supportedActions: [],
       checkedAtIso: new Date().toISOString(),
-      warning: 'GEMINI_API_KEY is not configured on the server.',
+      warning: 'CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required on the server.',
     };
   }
 
-  if (cachedModelCheck && cachedModelCheck.model === configured && Date.now() < cachedModelCheck.expiresAt) {
+  if (cachedModelCheck && cachedModelCheck.model === configured) {
     return cachedModelCheck.state;
   }
 
-  try {
-    const info = await retryTransientModelRequest(() => ai.models.get({ model: configured }));
-    const actions = Array.isArray((info as { supportedActions?: unknown }).supportedActions)
-      ? ((info as { supportedActions: string[] }).supportedActions)
-      : ['generateContent'];
+  return {
+    configuredModel: configured,
+    validSyntax: true,
+    verified: false,
+    supportedActions: ['text generation', 'vision'],
+    checkedAtIso: new Date().toISOString(),
+    warning: 'Cloudflare access is checked when the first AI request is made.',
+  };
+}
 
-    const state: ModelVerificationState = {
-      configuredModel: configured,
-      validSyntax: true,
-      verified: true,
-      supportedActions: actions,
-      checkedAtIso: new Date().toISOString(),
+function getPrimaryAiClient(): PrimaryAiClient | null {
+  const config = getCloudflareAiConfig();
+  if (!config) return null;
+
+  return {
+    models: {
+      generateContent: async ({ model, contents, config: generationConfig }) => {
+        if (model !== config.model) {
+          throw new Error(`Requested model "${model}" does not match configured Cloudflare model.`);
+        }
+
+        const parts = typeof contents === 'string' ? [] : contents.parts;
+        const contentText =
+          typeof contents === 'string'
+            ? contents
+            : parts
+                .map((part) => part.text)
+                .filter((text): text is string => typeof text === 'string')
+                .join('\n');
+        const imagePart = parts.find((part) => part.inlineData)?.inlineData;
+
+        const text = await generatePrimaryModelContent({
+          systemPrompt: generationConfig?.systemInstruction || 'You are BestFit’s AI assistant.',
+          userPrompt: contentText,
+          ...(generationConfig?.responseSchema ? { guidedJson: generationConfig.responseSchema } : {}),
+          ...(imagePart
+            ? { image: { mimeType: imagePart.mimeType, base64: imagePart.data } }
+            : {}),
+          maxTokens: 2200,
+          temperature: 0.2,
+        });
+        return { text };
+      },
+    },
+  };
+}
+
+async function generatePrimaryModelContent(input: {
+  systemPrompt: string;
+  userPrompt: string;
+  guidedJson?: PrimaryAiSchema;
+  image?: { mimeType: string; base64: string };
+  maxTokens: number;
+  temperature?: number;
+}): Promise<string> {
+  const config = getCloudflareAiConfig();
+  if (!config) {
+    throw new Error('CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required.');
+  }
+
+  try {
+    const text = await generateCloudflareWorkersAiText({
+      ...config,
+      ...input,
+    });
+    cachedModelCheck = {
+      model: config.model,
+      state: {
+        configuredModel: config.model,
+        validSyntax: true,
+        verified: true,
+        supportedActions: ['text generation', 'vision'],
+        checkedAtIso: new Date().toISOString(),
+      },
     };
-    cachedModelCheck = { model: configured, expiresAt: Date.now() + 5 * 60 * 1000, state };
-    return state;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Model probe failed';
-    const state: ModelVerificationState = {
-      configuredModel: configured,
-      validSyntax: true,
-      verified: false,
-      supportedActions: [],
-      checkedAtIso: new Date().toISOString(),
-      warning: `Could not verify model "${configured}": ${msg.slice(0, 140)}`,
+    return text;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Cloudflare Workers AI request failed.';
+    cachedModelCheck = {
+      model: config.model,
+      state: {
+        configuredModel: config.model,
+        validSyntax: true,
+        verified: false,
+        supportedActions: [],
+        checkedAtIso: new Date().toISOString(),
+        warning: message.slice(0, 180),
+      },
     };
-    if (isRetryableModelError(err)) {
-      cachedModelCheck = null;
-    } else {
-      cachedModelCheck = { model: configured, expiresAt: Date.now() + 60 * 1000, state };
-    }
-    return state;
+    throw error;
   }
 }
 
@@ -582,10 +661,10 @@ async function startServer() {
   process.once('SIGINT', cleanupSidecar);
   process.once('SIGTERM', cleanupSidecar);
 
-  // Health & AI Model Capability Check
+  // Health & AI Model Configuration Check
   app.get('/api/health', async (_req, res) => {
-    const ai = getGeminiClient();
-    const modelState = await verifyConfiguredModel(ai);
+    const aiConfigured = Boolean(getCloudflareAiConfig());
+    const modelState = verifyConfiguredModel();
     const rembgUrl = parseSafeServiceUrl(process.env.REMBG_API_URL);
     const mlUrl = resolveMlColorServiceUrl();
     const mlHealth = mlUrl ? await pingMlHealth(mlUrl, 2500) : null;
@@ -602,8 +681,13 @@ async function startServer() {
     res.json({
       status: 'ok',
       service: 'bestfit-api',
-      aiConfigured: Boolean(ai),
-      configuredPrimaryProvider: ai ? 'gemini' : localMlAvailable ? 'local_ml' : 'unavailable',
+      aiConfigured: aiConfigured && modelState.validSyntax,
+      configuredPrimaryProvider:
+        aiConfigured && modelState.validSyntax
+          ? 'cloudflare_workers_ai'
+          : localMlAvailable
+            ? 'local_ml'
+            : 'unavailable',
       localMlAvailable,
       modelVerification: modelState,
       promptVersions: {
@@ -882,7 +966,7 @@ async function startServer() {
     });
   });
 
-  // Dedicated Custom ML Garment Color Prediction Endpoint (Never uses Gemini/LLMs)
+  // Dedicated Custom ML Garment Color Prediction Endpoint (Never uses hosted LLMs)
   app.post('/api/wardrobe/predict-color', requireVerifiedFirebaseUser, async (req, res) => {
     const { imageDataUrl, detectedColorName, detectedColorHex, secondaryColorNames } = req.body ?? {};
     if (typeof imageDataUrl !== 'string' || imageDataUrl.length < 32) {
@@ -979,7 +1063,7 @@ async function startServer() {
     }
   });
 
-  // Garment Vision Classification (Gemini handles non-color taxonomy; Custom ML handles garment color)
+  // Garment Vision Classification (Cloudflare Workers AI handles non-color taxonomy; Custom ML handles garment color)
   app.post('/api/wardrobe/analyze-image', requireVerifiedFirebaseUser, async (req, res) => {
     const startedAt = Date.now();
     const { imageDataUrl, cropBox, detectedColorName, detectedColorHex, secondaryColorNames } = req.body ?? {};
@@ -998,7 +1082,7 @@ async function startServer() {
     const validCropBox =
       cropBox && typeof cropBox === 'object' ? (cropBox as Record<string, unknown>) : undefined;
 
-    // Always predict garment color via the custom-trained ML pipeline (or deterministic CIELAB fallback), never Gemini.
+    // Always predict garment color via the custom-trained ML pipeline (or deterministic CIELAB fallback), never hosted AI.
     const colorPredictionPromise = predictColorWithCustomMl({
       imageDataUrl,
       cropBox: validCropBox,
@@ -1007,8 +1091,8 @@ async function startServer() {
       secondaryColorNames: Array.isArray(secondaryColorNames) ? secondaryColorNames : undefined,
     });
 
-    const ai = getGeminiClient();
-    const modelState = await verifyConfiguredModel(ai);
+    const ai = getPrimaryAiClient();
+    const modelState = verifyConfiguredModel();
 
     if (!modelState.validSyntax) {
       const colorPrediction = await colorPredictionPromise;
@@ -1150,7 +1234,7 @@ async function startServer() {
       }
 
       return res.status(503).json({
-        error: 'AI garment classifier key is not configured on the server.',
+        error: 'Cloudflare Workers AI credentials are not configured on the server.',
         fallbackAvailable: true,
         colorPrediction,
         _diagnostics: {
@@ -1160,7 +1244,7 @@ async function startServer() {
           durationMs: Date.now() - startedAt,
           validationStatus: 'rejected',
           fallbackUsed: false,
-          failureReason: 'GEMINI_API_KEY missing',
+          failureReason: 'Cloudflare Workers AI credentials missing',
         },
       });
     }
@@ -1276,7 +1360,7 @@ async function startServer() {
       const rawText = (response.text ?? '').trim();
       let rawParsed: Record<string, unknown>;
       try {
-        rawParsed = JSON.parse(rawText) as Record<string, unknown>;
+        rawParsed = parseStructuredModelResponse(rawText) as Record<string, unknown>;
       } catch {
         return res.status(422).json({
           error: 'AI classifier returned malformed JSON response.',
@@ -1340,8 +1424,8 @@ async function startServer() {
         detectedColorHex: mlPrimaryHex,
         source:
           colorPrediction.method === 'custom_ml'
-            ? `Gemini Vision (${model}) + Custom ML Color (${colorPrediction.model})`
-            : `Gemini Vision (${model}) + CIELAB Color Fallback`,
+            ? `Cloudflare Workers AI (${model}) + Custom ML Color (${colorPrediction.model})`
+            : `Cloudflare Workers AI (${model}) + CIELAB Color Fallback`,
       });
 
       if (!validated.valid || !validated.attributes) {
@@ -1410,8 +1494,8 @@ async function startServer() {
       return res.status(400).json({ error: 'Invalid base64 image payload.' });
     }
 
-    const ai = getGeminiClient();
-    const modelState = await verifyConfiguredModel(ai);
+    const ai = getPrimaryAiClient();
+    const modelState = verifyConfiguredModel();
 
     if (!ai) {
       const mlUrl = resolveMlColorServiceUrl();
@@ -1463,7 +1547,7 @@ async function startServer() {
           durationMs: Date.now() - startedAt,
           validationStatus: 'rejected',
           fallbackUsed: false,
-          failureReason: 'Local OpenCV skin analyzer unreachable and GEMINI_API_KEY unset',
+          failureReason: 'Local OpenCV skin analyzer unreachable and Cloudflare credentials unset',
         },
       });
     }
@@ -1540,7 +1624,7 @@ async function startServer() {
 
       let rawParsed: unknown;
       try {
-        rawParsed = JSON.parse((response.text ?? '').trim());
+        rawParsed = parseStructuredModelResponse(response.text ?? '');
       } catch {
         return res.status(422).json({
           error: 'Skin undertone model returned malformed JSON.',
@@ -1591,7 +1675,7 @@ async function startServer() {
       console.error('Error in /api/personalization/skin-analysis:', err instanceof Error ? err.message : err);
       const temporarilyUnavailable = isRetryableModelError(err);
       const message = temporarilyUnavailable
-        ? 'Gemini is temporarily busy. The request was retried; local skin estimation is being used.'
+        ? 'Cloudflare Workers AI is temporarily busy. The request was retried; local skin estimation is being used.'
         : err instanceof Error
           ? err.message
           : 'Undertone analysis failed.';
@@ -1867,14 +1951,14 @@ async function startServer() {
         excludeOutfitSignatures: excludedSignatures,
       };
 
-      const ai = getGeminiClient();
-      const modelState = await verifyConfiguredModel(ai);
-      if (!ai || !modelState.validSyntax || !modelState.verified) {
+      const ai = getPrimaryAiClient();
+      const modelState = verifyConfiguredModel();
+      if (!ai || !modelState.validSyntax) {
         const errorMessage = !ai
-          ? 'GEMINI_API_KEY is missing from the server. Set it in the server .env file or deployment secrets, then restart the server.'
+          ? 'CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is missing from the server. Add both to server environment variables and restart the server.'
           : !modelState.validSyntax
-            ? 'AI_PROVIDER_MODEL is unsupported or deprecated. Choose a supported Gemini model.'
-            : 'The configured Gemini model could not be verified. Check the server key permissions, network access, and AI_PROVIDER_MODEL.';
+            ? 'AI_PROVIDER_MODEL is not a valid Cloudflare Workers AI model ID.'
+            : 'Cloudflare Workers AI is unavailable. Check the account ID, API token permissions, network access, and configured model.';
         return res.status(503).json({
           error: errorMessage,
           code: 'MODEL_UNAVAILABLE',
@@ -1983,7 +2067,7 @@ async function startServer() {
       }));
 
       if (!response.text?.trim()) throw new Error('The outfit model returned an empty response.');
-      const parsed: unknown = JSON.parse(response.text);
+      const parsed: unknown = parseStructuredModelResponse(response.text);
       const selection = validateModelOutfitSelection(
         parsed,
         availableGarments,
@@ -2011,7 +2095,7 @@ async function startServer() {
       );
       if (retryable) {
         return res.status(503).json({
-          error: 'Gemini is temporarily busy. The server retried this request; please wait a moment and try again.',
+          error: 'Cloudflare Workers AI is temporarily busy. The server retried this request; please wait a moment and try again.',
           code: 'MODEL_TEMPORARILY_UNAVAILABLE',
           retryable: true,
         });
@@ -2027,8 +2111,8 @@ async function startServer() {
     const startedAt = Date.now();
     try {
       const { occasion, mood, weatherSummary, outfits } = req.body ?? {};
-      const ai = getGeminiClient();
-      const modelState = await verifyConfiguredModel(ai);
+      const ai = getPrimaryAiClient();
+      const modelState = verifyConfiguredModel();
       if (!ai || !modelState.validSyntax || !Array.isArray(outfits) || outfits.length === 0) {
         const localExplanations = Array.isArray(outfits)
           ? outfits.map((o: { title?: string; items?: string[]; colorHarmonyType?: string }) => {
@@ -2081,9 +2165,13 @@ async function startServer() {
           },
         },
       });
-      const parsed = JSON.parse((response.text ?? '{"explanations":[]}').trim());
-      const explanations = Array.isArray(parsed.explanations)
-        ? parsed.explanations.map((x: unknown) => String(x).slice(0, 320))
+      const parsed = parseStructuredModelResponse(response.text ?? '{"explanations":[]}');
+      const explanationList =
+        typeof parsed === 'object' && parsed !== null && 'explanations' in parsed
+          ? parsed.explanations
+          : null;
+      const explanations = Array.isArray(explanationList)
+        ? explanationList.map((x: unknown) => String(x).slice(0, 320))
         : [];
       res.json({
         explanations,
@@ -2101,7 +2189,7 @@ async function startServer() {
       res.json({
         explanations: [],
         _diagnostics: {
-          model: process.env.AI_PROVIDER_MODEL || 'gemini-4-hydrogen',
+          model: process.env.AI_PROVIDER_MODEL || DEFAULT_CLOUDFLARE_MODEL,
           promptVersion: EXPLAIN_PROMPT_VERSION,
           timestamp: new Date().toISOString(),
           durationMs: Date.now() - startedAt,

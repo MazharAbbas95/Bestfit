@@ -579,7 +579,7 @@ export function runFullEvaluationSuite(): EvaluationBenchmarkReport {
   const beforeDelta = computeMeanDeltaE00(beforeHexPairs);
   const afterDelta = computeMeanDeltaE00(afterHexPairs);
 
-  // 2. Gemini Schema Validation Suite
+  // 2. AI Prediction Schema Validation Suite
   const schemaCases = [
     validateGarmentPrediction({
       name: 'Navy Wool Blazer',

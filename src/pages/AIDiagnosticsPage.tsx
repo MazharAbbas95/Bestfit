@@ -18,12 +18,13 @@ import { PredictionDiagnosticRecord } from '../types/bestfit';
 
 interface HealthPayload {
   status: string;
+  aiConfigured?: boolean;
   modelVerification?: {
     configuredModel: string;
-    resolvedModel: string;
+    validSyntax: boolean;
     verified: boolean;
     supportedActions: string[];
-    reason?: string;
+    checkedAtIso: string;
     warning?: string;
   };
   promptVersions?: Record<string, string>;
@@ -48,7 +49,7 @@ interface HealthPayload {
     modelVersion?: string;
     modelFamily?: string;
   };
-  configuredPrimaryProvider?: 'gemini' | 'local_ml' | 'unavailable';
+  configuredPrimaryProvider?: 'cloudflare_workers_ai' | 'local_ml' | 'unavailable';
   localMlAvailable?: boolean;
 }
 
@@ -99,7 +100,7 @@ export const AIDiagnosticsPage: React.FC = () => {
           </div>
           <h2 className="font-display text-2xl font-bold">Model Verification & Evaluation Bench</h2>
           <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-            Inspect active Gemini model verification, schema validation outcomes, and isolated
+            Inspect active             Cloudflare Workers AI status, schema validation outcomes, and isolated
             before-vs-after benchmarks across non-ideal garment vision, skin undertone, and outfit
             scoring fixtures.
           </p>
@@ -111,7 +112,7 @@ export const AIDiagnosticsPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-white text-xs font-semibold hover:bg-white/15 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${healthLoading ? 'animate-spin' : ''}`} />
-            Verify Model
+            Refresh Status
           </button>
           <button
             type="button"
@@ -134,9 +135,11 @@ export const AIDiagnosticsPage: React.FC = () => {
           {health?.modelVerification?.verified ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" />
-              Cloud + Local Models Verified
+              Cloudflare Workers AI Verified
             </span>
-          ) : health?.colorClassifier?.online && health?.opencvEngine?.online ? (
+          ) : health?.configuredPrimaryProvider !== 'cloudflare_workers_ai' &&
+            health?.colorClassifier?.online &&
+            health?.opencvEngine?.online ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" />
               Local ML + OpenCV Active (Zero-API Mode)
@@ -153,8 +156,9 @@ export const AIDiagnosticsPage: React.FC = () => {
           <div className="rounded-2xl bg-[#F5F4F7] p-4 space-y-1">
             <p className="text-[#9292A2] font-medium">Attribute & Category Provider</p>
             <p className="font-bold text-[#101329] font-mono-num">
-              {health?.modelVerification?.verified
-                ? health.modelVerification.configuredModel
+              {health?.configuredPrimaryProvider === 'cloudflare_workers_ai' &&
+              health.modelVerification?.configuredModel
+                ? `${health.modelVerification.configuredModel} (${health.modelVerification.verified ? 'verified' : 'configured'})`
                 : health?.categoryFallback?.online || mlStatus?.category_fallback_model?.loaded
                 ? `${health?.categoryFallback?.modelVersion || 'local-category-v1'} (${health?.categoryFallback?.modelFamily || 'HistGradientBoosting'})`
                 : 'Offline'}
@@ -186,10 +190,12 @@ export const AIDiagnosticsPage: React.FC = () => {
           <div className="rounded-2xl bg-[#F5F4F7] p-4 space-y-1">
             <p className="text-[#9292A2] font-medium">Configured Primary AI</p>
             <p className="font-bold text-[#101329] capitalize">
-              {health?.configuredPrimaryProvider || '—'}
+              {health?.configuredPrimaryProvider === 'cloudflare_workers_ai'
+                ? 'Cloudflare Workers AI'
+                : health?.configuredPrimaryProvider || '—'}
             </p>
             <p className="text-[11px] text-[#9292A2]">
-              Gemini verification: {health?.modelVerification?.verified ? 'passed' : 'pending'}
+              Cloudflare verification: {health?.modelVerification?.verified ? 'passed' : 'pending'}
             </p>
           </div>
 
@@ -199,7 +205,7 @@ export const AIDiagnosticsPage: React.FC = () => {
               {health?.localMlAvailable ? 'Available' : 'Unavailable'}
             </p>
             <p className="text-[11px] text-[#9292A2]">
-              Local models can remain online while Gemini is primary.
+              Local models can remain online while Cloudflare Workers AI is primary.
             </p>
           </div>
         </div>

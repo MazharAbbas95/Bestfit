@@ -49,7 +49,7 @@ const featureCards = [
     Icon: Sparkles,
     title: 'Model-ranked outfits',
     description:
-      'Gemini considers your selected occasion, dress code, mood, preferences, and optional weather context. It selects from your available wardrobe; scores are model-generated guidance.',
+      'Cloudflare Workers AI considers your selected occasion, dress code, mood, preferences, and optional weather context. It selects from your available wardrobe; scores are model-generated guidance.',
   },
   {
     id: 'laundry',
@@ -344,7 +344,7 @@ export const LandingPage: React.FC = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
-                title: 'Gemini models',
+                title: 'Cloudflare Workers AI',
                 description:
                   'Suggest garment attributes from photos and select outfit combinations from wardrobe metadata. Predictions and scores can be wrong, so review them.',
               },

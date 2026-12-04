@@ -1,4 +1,4 @@
-"""Local Supervised Garment Category Fallback (from Kaggle fashion-product-images-small) for offline/no-Gemini mode."""
+"""Local supervised garment-category fallback for offline/no-hosted-AI mode."""
 
 from __future__ import annotations
 

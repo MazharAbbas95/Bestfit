@@ -143,7 +143,7 @@ def models_status() -> Dict[str, Any]:
 
 @app.post("/api/ml/garment/fallback-attributes")
 async def fallback_garment_attributes(request: Request) -> Dict[str, Any]:
-    """Local Kaggle-trained category + OpenCV pattern fallback when optional Gemini key is unset."""
+    """Local category and OpenCV pattern fallback when hosted AI credentials are unset."""
     try:
         body = await request.json()
     except Exception as exc:

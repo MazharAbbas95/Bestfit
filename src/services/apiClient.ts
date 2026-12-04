@@ -346,7 +346,7 @@ export async function analyzeGarmentImageApi(params: {
     const validated = validateGarmentPrediction(body, {
       detectedColorName: params.detectedColorName,
       detectedColorHex: params.detectedColorHex,
-      source: String(body.source || 'Gemini Vision + Custom ML Color'),
+      source: String(body.source || 'Cloudflare Workers AI + Custom ML Color'),
     });
 
     if (!validated.valid || !validated.attributes) {
@@ -384,7 +384,7 @@ export async function analyzeGarmentImageApi(params: {
       task: 'garment_classification',
       model: body._diagnostics?.colorModel
         ? `${body._diagnostics?.model || 'gemini'} + ${body._diagnostics.colorModel}`
-        : body._diagnostics?.model || 'gemini-4-hydrogen',
+        : body._diagnostics?.model || '@cf/meta/llama-4-scout-17b-16e-instruct',
       promptVersion: body._diagnostics?.promptVersion || 'garment-v3.0-ml-color',
       durationMs: body._diagnostics?.durationMs ?? Date.now() - startedAt,
       validationStatus: validated.validationStatus,
@@ -499,7 +499,7 @@ export async function analyzeSkinUndertoneApi(
 
     recordPredictionDiagnostic({
       task: 'skin_analysis',
-      model: body._diagnostics?.model || 'gemini-4-hydrogen',
+      model: body._diagnostics?.model || '@cf/meta/llama-4-scout-17b-16e-instruct',
       promptVersion: body._diagnostics?.promptVersion || 'skin-v2.1',
       durationMs: body._diagnostics?.durationMs ?? Date.now() - startedAt,
       validationStatus: validated.validationStatus,
@@ -579,7 +579,7 @@ export async function enhanceOutfitExplanationsApi(params: {
     };
     recordPredictionDiagnostic({
       task: 'outfit_explanation',
-      model: data._diagnostics?.model || 'gemini-4-hydrogen',
+      model: data._diagnostics?.model || '@cf/meta/llama-4-scout-17b-16e-instruct',
       promptVersion: data._diagnostics?.promptVersion || 'stylist-v2.0',
       durationMs: data._diagnostics?.durationMs ?? Date.now() - startedAt,
       validationStatus: data._diagnostics?.validationStatus || 'accepted',
