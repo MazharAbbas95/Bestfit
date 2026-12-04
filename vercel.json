@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://bestfit-api.onrender.com/api/:path*"
+      "destination": "https://bestfit-api-7bbj.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
