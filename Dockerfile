@@ -1,4 +1,4 @@
-FROM node:22-trixie-slim
+FROM node:24-trixie-slim
 
 ENV NODE_ENV=production \
     PYTHONDONTWRITEBYTECODE=1 \
