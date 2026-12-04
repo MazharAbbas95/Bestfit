@@ -138,9 +138,20 @@ export async function generateCloudflareWorkersAiText(
   }
 
   const result = isRecord(payload) && isRecord(payload.result) ? payload.result : null;
-  if (!result || typeof result.response !== 'string' || !result.response.trim()) {
+  if (!result || result.response === undefined || result.response === null) {
     throw new CloudflareWorkersAiError('Cloudflare Workers AI returned no generated text.', 502);
   }
 
-  return result.response.trim();
+  if (typeof result.response === 'string') {
+    if (!result.response.trim()) {
+      throw new CloudflareWorkersAiError('Cloudflare Workers AI returned no generated text.', 502);
+    }
+    return result.response.trim();
+  }
+
+  if (typeof result.response === 'object') {
+    return JSON.stringify(result.response);
+  }
+
+  throw new CloudflareWorkersAiError('Cloudflare Workers AI returned no generated text.', 502);
 }

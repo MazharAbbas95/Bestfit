@@ -69,6 +69,22 @@ describe('Cloudflare Workers AI adapter', () => {
     ]);
   });
 
+  it('serializes structured JSON-mode responses returned as objects', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, result: { response: { category: 'Tops' } } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      )
+    );
+
+    await expect(
+      generateCloudflareWorkersAiText({ ...validRequest, guidedJson: { type: 'object' } }, fetcher)
+    ).resolves.toBe('{"category":"Tops"}');
+  });
+
   it('preserves HTTP status for transient-error retry handling', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ success: false, errors: [{ message: 'Over capacity' }] }), {
